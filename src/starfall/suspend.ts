@@ -6,7 +6,8 @@ import { Battle } from './sim/Battle';
 import type { BattleSnap } from './sim/types';
 import { loadoutDefs } from './data/upgrades';
 import type { Loadout } from './data/upgrades';
-import { MISSIONS } from './data/missions';
+import { findMission } from './data/missions';
+import { withSideUnits } from './dlc';
 import { UNITS } from './data/units';
 import type { SlotId, SuspendRaw } from './cloud/merge';
 import { activeSlot } from './save';
@@ -85,9 +86,9 @@ export function loadSuspend(n: SlotId = activeSlot()): { battle: Battle; upgrade
     raw = null;
   }
   if (!raw || typeof raw !== 'object') return null;
-  const mission = MISSIONS.find((m) => m.id === raw?.snap?.mission);
+  const mission = typeof raw?.snap?.mission === 'string' ? findMission(raw.snap.mission) : undefined;
   const upgrades: Loadout = raw.upgrades && typeof raw.upgrades === 'object' && !Array.isArray(raw.upgrades) ? raw.upgrades : {};
-  const battle = mission ? Battle.restore(mission, loadoutDefs(UNITS, upgrades), raw.snap) : null;
+  const battle = mission ? Battle.restore(mission, loadoutDefs(withSideUnits(UNITS), upgrades), raw.snap) : null;
   if (!battle) {
     clearSuspend(n);
     return null;

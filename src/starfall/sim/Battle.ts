@@ -417,7 +417,7 @@ export class Battle {
     u.hp = 0;
     u.overwatch = false;
     // 「沒有機體被擊破」只算有駕駛員的機體：艾可借來的機群是消耗品，不算
-    if (u.side === 'player' && !u.def.structure && u.def.pilot) this.lost++;
+    if (u.side === 'player' && !u.def.structure && (u.def.pilot || u.def.manned)) this.lost++;
     ev.push({ t: 'death', uid: u.uid });
   }
 
@@ -806,7 +806,7 @@ export class Battle {
 
   private checkEnd(ev: BattleEvent[]): void {
     if (this.result) return;
-    const leader = this.units.find((u) => u.side === 'player' && u.def.id === 'kai');
+    const leader = this.leader();
     if (leader && !leader.alive) return this.finish(ev, 'lose', 'leader');
     const down = (this.mission.protect ?? []).filter((tag) => this.byTag(tag) && !this.byTag(tag)!.alive).length;
     if (down >= (this.mission.protectLose ?? 1)) return this.finish(ev, 'lose', 'protect');
@@ -832,6 +832,12 @@ export class Battle {
     const win = this.mission.win;
     if (win.type !== 'killAll') return 0;
     return win.tags.filter((tag) => this.byTag(tag) && !this.byTag(tag)!.alive).length;
+  }
+
+  /** 隊長機（被擊破就失敗）。主線是凱的獵犬，外傳可以換人（任務的 leader） */
+  leader(): Unit | undefined {
+    const id = this.mission.leader ?? 'kai';
+    return this.units.find((u) => u.side === 'player' && u.def.id === id);
   }
 
   /** 第三顆星的條件：一般關卡是在標準回合數內過關；防守關是保護目標剩一半以上耐久 */

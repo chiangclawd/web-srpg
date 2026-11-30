@@ -12,7 +12,8 @@ import { aiTakeTurn } from '../sim/ai';
 import { TERRAIN } from '../sim/terrain';
 import { DIR_VEC } from '../sim/types';
 import type { BattleEvent, Dir, Forecast, MissionDef, Pos, SkillDef, Unit } from '../sim/types';
-import { MISSIONS, battleTrack, missionById } from '../data/missions';
+import { battleTrack, missionAfter, missionById } from '../data/missions';
+import { SIDE_STORY, isSideChapter, withSideUnits } from '../dlc';
 import { STORY } from '../data/story';
 import { UNITS } from '../data/units';
 import { loadoutDefs, missionParts } from '../data/upgrades';
@@ -131,7 +132,7 @@ export class BattleScene extends Phaser.Scene {
       clearSuspend();
       this.upgrades = JSON.parse(JSON.stringify(save().upgrades)) as Loadout;
       // 挑戰模式：這一關要已經過關、主線也打完了才算數（資料對不上就當一般模式）
-      this.battle = new Battle(this.mission, loadoutDefs(UNITS, this.upgrades), save().easy, !!data.hard && challengeReady(save(), this.mission.id));
+      this.battle = new Battle(this.mission, loadoutDefs(withSideUnits(UNITS), this.upgrades), save().easy, !!data.hard && challengeReady(save(), this.mission.id));
     }
     // 打完回任務列表時，停在這一場的那一邊（一般 / 挑戰）
     setChallengeView(this.battle.hard);
@@ -1113,7 +1114,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private say(id: string): Promise<void> {
-    const lines = STORY[id];
+    const lines = STORY[id] ?? SIDE_STORY[id];
     if (!lines?.length) return Promise.resolve();
     return new Promise((ok) => {
       this.hud?.setVisible(false);
@@ -1561,7 +1562,8 @@ export class BattleScene extends Phaser.Scene {
       const sv = save();
       const before = sv.stars[this.mission.id] ?? 0;
       sv.stars[this.mission.id] = Math.max(before, stars);
-      parts = missionParts(this.mission, sv.stars[this.mission.id]) - missionParts(this.mission, before);
+      // 外傳的星不換零件（機庫的零件只算主線的，partsEarned）
+      parts = isSideChapter(this.mission.chapter) ? 0 : missionParts(this.mission, sv.stars[this.mission.id]) - missionParts(this.mission, before);
       if (this.battle.hard) chal = markChallenge(sv, this.mission.id) ? 'new' : 'again';
       persist();
     } else {
@@ -1598,8 +1600,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** 下一關的編號（沒有就回傳 null）。挑戰模式：下一關的挑戰還不能打的話也是 null */
   nextMission(): string | null {
-    const i = MISSIONS.findIndex((m) => m.id === this.mission.id);
-    const next = MISSIONS[i + 1]?.id ?? null;
+    const next = missionAfter(this.mission.id);
     return next && this.battle.hard && !challengeReady(save(), next) ? null : next;
   }
 

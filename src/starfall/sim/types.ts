@@ -81,6 +81,8 @@ export interface UnitDef {
   cls: L10n;
   /** 駕駛員（對話頭像）；無人機沒有 */
   pilot?: string;
+  /** 有人駕駛、但駕駛員沒有立繪（外傳裡薇的部下）：被擊破一樣算進損失 */
+  manned?: boolean;
   hp: number;
   armor: number;
   move: number;
@@ -192,7 +194,9 @@ export interface MissionDef {
   /** 第幾章 */
   chapter?: number;
   /** 這一關專屬的戰鬥配樂（沒寫就用那一章的，見 missions.ts 的 battleTrack） */
-  music?: 'rollcall';
+  music?: 'battle' | 'ch2' | 'ch3' | 'ch4' | 'rollcall' | 'boss';
+  /** 隊長機的機型編號：這一台被擊破就失敗（沒寫就是 kai） */
+  leader?: string;
   objective: L10n;
   /** 幾回合內過關多一顆星 */
   par: number;

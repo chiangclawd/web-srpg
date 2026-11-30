@@ -1,7 +1,7 @@
 import type { L10n } from '../sim/types';
 
 /** 說話的人：sys = 旁白（沒有頭像）、radio = 無線電 */
-export type Speaker = 'kai' | 'bruno' | 'echo' | 'vey' | 'sparrow' | 'hale' | 'tomas' | 'cantor' | 'chorus' | 'varga' | 'sys' | 'radio';
+export type Speaker = 'kai' | 'bruno' | 'echo' | 'vey' | 'sparrow' | 'hale' | 'tomas' | 'cantor' | 'chorus' | 'varga' | 'sys' | 'radio' | 'okoro' | 'dietz' | 'lin' | 'voss' | 'mira';
 
 export interface Line extends L10n {
   who: Speaker;
@@ -26,6 +26,12 @@ export const SPEAKERS: Record<Speaker, { name: L10n; portrait?: string; color: n
   varga: { name: { zh: '瓦爾加元帥', en: 'Marshal Varga' }, portrait: 'pt_varga', color: 0xd8b24a },
   sys: { name: { zh: '', en: '' }, color: 0x9fb4c8 },
   radio: { name: { zh: '無線電', en: 'Radio' }, color: 0x9fb4c8 },
+  // 外傳「四號小隊」裡的人：只有名牌，沒有立繪
+  okoro: { name: { zh: '奧科羅士官長', en: 'Sgt. Okoro' }, color: 0xc9a86a },
+  dietz: { name: { zh: '迪茨下士', en: 'Cpl. Dietz' }, color: 0xb8c4d8 },
+  lin: { name: { zh: '林一等兵', en: 'Pvt. Lin' }, color: 0xa8d8c0 },
+  voss: { name: { zh: '沃斯少尉', en: 'Ens. Voss' }, color: 0xe0a0a0 },
+  mira: { name: { zh: '米拉', en: 'Mira' }, color: 0xf0c890 },
 };
 
 /**

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { COL, VIEW_H, addText, setupCamera, uiZoom, viewW } from '../config';
 import { music, unlockAudio } from '../audio';
 import { L, T, getLang, setLang } from '../i18n';
-import { MISSIONS } from '../data/missions';
+import { findMission } from '../data/missions';
 import { suspendInfo } from '../suspend';
 import { activeSlot } from '../save';
 import { Button, KeyNav } from '../view/ui';
@@ -35,7 +35,7 @@ export class TitleScene extends Phaser.Scene {
     const by = VIEW_H - 70 - 60 * z;
     // 有打到一半的戰鬥：最上面多一顆「接續戰鬥」
     const sus = suspendInfo();
-    const susMission = sus ? MISSIONS.find((m) => m.id === sus.mission) : undefined;
+    const susMission = sus ? findMission(sus.mission) : undefined;
     const resume =
       sus && susMission
         ? new Button(
