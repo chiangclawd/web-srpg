@@ -1,4 +1,4 @@
-import type { MissionDef } from '../sim/types';
+import type { BattleTrack, MissionDef } from '../sim/types';
 import { SIDE_MISSIONS } from '../dlc';
 
 // 地圖寫法：tiles 每個字元一格（. 甲板、g 導管格柵、, 冰面、s 積雪、r 殘骸堆、b 貨櫃掩體、# 艙壁、~ 裂谷），
@@ -752,7 +752,7 @@ export const MISSIONS: MissionDef[] = [
  * 這一關平常播哪一首戰鬥配樂：有專屬的用專屬的，不然照章（第一章是 battle）。
  * 有首領的關卡也先播這一首，首領出手或挨打之後才換成首領曲（BattleScene）。
  */
-export function battleTrack(m: Pick<MissionDef, 'chapter' | 'music'>): 'battle' | 'ch2' | 'ch3' | 'ch4' | 'rollcall' | 'boss' {
+export function battleTrack(m: Pick<MissionDef, 'chapter' | 'music'>): BattleTrack {
   if (m.music) return m.music;
   return m.chapter === 2 ? 'ch2' : m.chapter === 3 ? 'ch3' : m.chapter === 4 ? 'ch4' : 'battle';
 }

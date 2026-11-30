@@ -80,6 +80,14 @@ export function publicFiles(publicDir, sub = 'assets/starfall') {
   return out.sort((a, b) => (a[0] < b[0] ? -1 : 1));
 }
 
+/** 外傳（DLC）自己的美術放在這裡，不在 assets/starfall 底下：公開的建置整個資料夾拿掉，帶 DLC 的建置才列進離線清單 */
+export const DLC_DIR = 'assets/starfall-dlc';
+
+/** 帶 DLC 的建置要多列的檔案；資料夾不存在（還沒有外傳的美術）就是空的 */
+export function dlcFiles(publicDir) {
+  return fs.existsSync(path.join(publicDir, DLC_DIR)) ? publicFiles(publicDir, DLC_DIR) : [];
+}
+
 /** 下載的先後：頁面和程式、字型、畫面用的圖、機體圖表、音效，音樂最後。第一次開遊戲時先把眼前要用的抓完 */
 const rank = (url) => (/\.(html|js|css)$/.test(url) ? 0 : url.includes('/fonts/') ? 1 : url.includes('/units/') ? 3 : url.includes('/sfx/') ? 4 : url.includes('/music/') ? 5 : 2);
 
@@ -97,6 +105,8 @@ export const swSource = (template, build, files) => `const BUILD = ${JSON.string
 /** Vite 外掛：正式建置時多產生一個 starfall-sw.js。只打包塔防的 App 版（--mode app）沒有 starfall.html，什麼都不做 */
 export function starfallOffline() {
   let cfg;
+  // 跟 vite.config.ts 的 __SF_DLC__ 同一個開關
+  const dlc = process.env.SF_DLC === '1';
   return {
     name: 'starfall-offline',
     apply: 'build',
@@ -113,9 +123,15 @@ export function starfallOffline() {
       // 頁面本身的版本：拿得到內容就用內容（只改了 HTML 的時候也要算新版），拿不到就用進入點的檔名
       const html = bundle['starfall.html'];
       const page = ['starfall.html', sha(html?.type === 'asset' ? String(html.source) : entry.fileName), html ? sizeOf(html) : 0];
-      const { build, files } = offlineList(page, chunkFiles(bundle, entry.fileName), publicFiles(cfg.publicDir));
+      const assets = [...publicFiles(cfg.publicDir), ...(dlc ? dlcFiles(cfg.publicDir) : [])];
+      const { build, files } = offlineList(page, chunkFiles(bundle, entry.fileName), assets);
       const template = fs.readFileSync(path.join(cfg.root, 'src/starfall/offline/sw.js'), 'utf8').replace(/\r\n/g, '\n');
       this.emitFile({ type: 'asset', fileName: 'starfall-sw.js', source: swSource(template, build, files) });
+    },
+    // public 底下的東西 Vite 會整個複製到輸出的資料夾。沒帶 DLC 的建置（公開的網頁版、塔防的 App）把外傳的美術拿掉
+    closeBundle() {
+      if (dlc || !cfg) return;
+      fs.rmSync(path.resolve(cfg.root, cfg.build.outDir, DLC_DIR), { recursive: true, force: true });
     },
   };
 }

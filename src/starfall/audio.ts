@@ -1,5 +1,6 @@
 // 音效：戰鬥的聲音是離線合成好的檔案（scripts/art/sfx/starfall_sfx.py），介面的提示音用 Web Audio 即時合成。
 // 音檔還沒載完、或載入失敗時，戰鬥的聲音也退回即時合成的版本，所以不會沒有聲音
+import { musicUrl } from './assets';
 import { save } from './save';
 
 let ctx: AudioContext | null = null;
@@ -222,8 +223,11 @@ export function sfx(name: Sfx): void {
 // ───────── 音樂 ─────────
 // 用 <audio> 串流播放（每首 2 MB 多，不放進開機載入）；換曲時舊的淡出、新的淡入
 
-/** battle 是第一章的戰鬥曲，ch2 / ch3 / ch4 是其餘各章的，rollcall 是主線最後一關的 */
-export type Track = 'title' | 'battle' | 'ch2' | 'ch3' | 'ch4' | 'rollcall' | 'boss' | 'ending';
+/**
+ * battle 是第一章的戰鬥曲，ch2 / ch3 / ch4 是其餘各章的，rollcall 是主線最後一關的。
+ * dlc_ 開頭的是外傳自己的（檔案在 assets/starfall-dlc/music/，公開版沒有）：squad 前兩幕、stand 後兩幕、names 結尾
+ */
+export type Track = 'title' | 'battle' | 'ch2' | 'ch3' | 'ch4' | 'rollcall' | 'boss' | 'ending' | 'dlc_squad' | 'dlc_stand' | 'dlc_names';
 
 let current: { name: Track; el: HTMLAudioElement } | null = null;
 let wanted: Track | null = null;
@@ -253,7 +257,7 @@ export function music(name: Track | null): void {
     fade(old, 0, 500, () => old.pause());
   }
   if (!name || vol <= 0 || current) return;
-  const el = new Audio(`assets/starfall/music/${name}.mp3`);
+  const el = new Audio(musicUrl(name));
   el.loop = true;
   el.volume = 0;
   current = { name, el };

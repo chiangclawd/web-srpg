@@ -177,6 +177,9 @@ export interface MissionEvent {
   say?: string;
 }
 
+/** 戰鬥時播的曲子。dlc_ 開頭的是外傳自己的（公開版沒有那些檔案，也沒有會用到它們的任務） */
+export type BattleTrack = 'battle' | 'ch2' | 'ch3' | 'ch4' | 'rollcall' | 'boss' | 'dlc_squad' | 'dlc_stand';
+
 export interface MissionDef {
   id: string;
   name: L10n;
@@ -194,7 +197,7 @@ export interface MissionDef {
   /** 第幾章 */
   chapter?: number;
   /** 這一關專屬的戰鬥配樂（沒寫就用那一章的，見 missions.ts 的 battleTrack） */
-  music?: 'battle' | 'ch2' | 'ch3' | 'ch4' | 'rollcall' | 'boss';
+  music?: BattleTrack;
   /** 隊長機的機型編號：這一台被擊破就失敗（沒寫就是 kai） */
   leader?: string;
   objective: L10n;

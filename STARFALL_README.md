@@ -306,7 +306,10 @@
 - 外傳的任務另外一串（`SIDE_MISSIONS`，編號 `s1` 到 `s12`，章節編號 5 到 8 是四幕），不在 `MISSIONS` 裡：主線的任務數、星數、零件、成就、
   挑戰模式都不會因為有沒有外傳而不同。用編號找任務一律走 `findMission` / `missionById`，兩串都找得到。
 - 為了外傳加在共用程式裡的三樣東西：任務可以指定隊長（`leader`，沒寫就是凱）；機體可以標成「有人駕駛但沒有立繪」
-  （`manned`，被擊破算損失）；`Speaker` 多了五個只有名牌的角色。
+  （`manned`，被擊破算損失）；`Speaker` 多了外傳的五個角色。
+- 外傳自己的美術（五張立繪、五張插圖、三首曲子）放在 `public/assets/starfall-dlc/`，程式裡的名字一律 `dlc_` 開頭，
+  `src/starfall/assets.ts` 看名字決定去哪裡拿。沒帶 DLC 的建置建完會把那個資料夾拿掉，所以公開版的下載量和離線清單都不受影響；
+  帶 DLC 的建置多 13 個檔案、8.5 MB。生成用 `scripts/art/starfall-portraits.mjs` 和 `starfall-cg.mjs` / `starfall-music.mjs` 的 `--dlc`。
 - 外傳的星數記在存檔既有的星數表裡，雲端文件的形狀沒變，**不用重貼 Firestore 的規則**。外傳過關不給零件。
 
 ## 程式結構
@@ -330,7 +333,7 @@ src/starfall/
 ```
 
 ```bash
-npm run test:starfall                 # 規則測試（169 項）
+npm run test:starfall                 # 規則測試（176 項）
 npx tsx scripts/starfall-sim.ts       # 自動對戰：每關打不打得過、幾回合
 npx tsx scripts/starfall-sim.ts m3 -v # 逐步列出某一關的過程（加 --easy 用輕鬆難度、--hard 用挑戰模式）
 npx tsx scripts/starfall-sim.ts --lv=2 --cautious --care=2  # 強化線都升到 2 級、謹慎打法、隊長保守；--max 是全部改滿

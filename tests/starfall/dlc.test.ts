@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import { Battle } from '../../src/starfall/sim/Battle';
 import { BOT_STYLES, aiTakeTurn, autoPlay } from '../../src/starfall/sim/ai';
 import { TERRAIN } from '../../src/starfall/sim/terrain';
+import { imageUrl, musicUrl } from '../../src/starfall/assets';
 import { MISSIONS, battleTrack, findMission, missionAfter } from '../../src/starfall/data/missions';
 import { FACES, SPEAKERS, STORY, portraitKey } from '../../src/starfall/data/story';
 import { UNITS } from '../../src/starfall/data/units';
@@ -76,7 +77,7 @@ test('外傳：地圖、機體和落點都沒寫錯，用到的圖都在', () =>
       assert.ok(m.units.some((u) => u.unit === m.win.who && u.side === 'player'), `${m.id}：要走到目標的那一台沒有上場`);
     }
     for (const tag of m.protect ?? []) assert.ok(m.units.some((u) => u.tag === tag), `${m.id}：保護目標 ${tag} 沒有上場`);
-    assert.ok(fs.existsSync(`public/assets/starfall/music/${battleTrack(m)}.mp3`), `${m.id}：配樂 ${battleTrack(m)} 不在`);
+    assert.ok(fs.existsSync(`public/${musicUrl(battleTrack(m))}`), `${m.id}：配樂 ${battleTrack(m)} 不在`);
   }
 });
 
@@ -98,10 +99,10 @@ test('外傳：劇本的編號、說話的人和表情都對得上', () => {
       assert.ok(l.zh.trim() && l.en.trim(), `${id}：有一句少了中文或英文`);
       if (l.face) {
         assert.ok(FACES[l.who]?.includes(l.face), `${id}：${l.who} 沒有「${l.face}」這個表情`);
-        assert.ok(fs.existsSync(`public/assets/starfall/${portraitKey(l)}.webp`));
+        assert.ok(fs.existsSync(`public/${imageUrl(portraitKey(l) as string)}`));
       }
-      // 外傳沒有自己的插圖
-      assert.equal(l.cg, undefined);
+      // 插圖只用外傳自己的（細節在 dlc-art.test.ts）
+      assert.ok(!l.cg || l.cg.startsWith('dlc_cg_'), `${id}：用了主線的插圖 ${l.cg}`);
     }
   }
 });

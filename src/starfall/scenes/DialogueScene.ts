@@ -1,6 +1,7 @@
 // 對話演出：立繪 + 對話框，逐字顯示；點一下顯示整句 / 下一句，右上角可以跳過
 import Phaser from 'phaser';
 import { COL, VIEW_H, addText, setupCamera, uiZoom, viewW } from '../config';
+import { imageUrl } from '../assets';
 import { music, sfx } from '../audio';
 import { L, T } from '../i18n';
 import { CG_FOCUS, SPEAKERS, cgAt, cgKeys, closingCg, portraitKey } from '../data/story';
@@ -76,7 +77,7 @@ export class DialogueScene extends Phaser.Scene {
     }
     for (const k of cgKeys(this.lines)) if (!this.textures.exists(k)) need.add(k);
     if (need.size) {
-      for (const k of need) this.load.image(k, `assets/starfall/${k}.webp`);
+      for (const k of need) this.load.image(k, imageUrl(k));
       this.load.on(Phaser.Loader.Events.FILE_COMPLETE, (key: string) => {
         if (this.portrait && key === portraitKey(this.lines[this.i])) this.portrait.setTexture(key);
         if (key === this.cgKey) this.syncCg(false);

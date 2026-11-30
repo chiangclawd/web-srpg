@@ -23,6 +23,8 @@ export function isSideChapter(chapter: number | undefined): boolean {
 export const SIDE_MISSIONS: readonly MissionDef[] = DLC_BUILD ? SIDE1.missions : [];
 export const SIDE_UNITS: Readonly<Record<string, UnitDef>> = DLC_BUILD ? SIDE1.units : {};
 export const SIDE_STORY: Readonly<Record<string, Line[]>> = DLC_BUILD ? SIDE1.story : {};
+/** 外傳自己的立繪（紋理的名字，dlc_ 開頭）：開機時跟主線的立繪一起載入 */
+export const SIDE_PORTRAITS: readonly string[] = DLC_BUILD ? SIDE1.portraits : [];
 
 /** 機體定義加上外傳的那幾台（外傳的機體不能在機庫改造，所以不在 FRAMES 裡） */
 export function withSideUnits(defs: Record<string, UnitDef>): Record<string, UnitDef> {

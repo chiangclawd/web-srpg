@@ -205,7 +205,7 @@ const missions: MissionDef[] = [
     intro: 's1_intro',
     outro: 's1_outro',
     theme: 'ice',
-    music: 'battle',
+    music: 'dlc_squad',
   },
   {
     id: 's2',
@@ -272,7 +272,7 @@ const missions: MissionDef[] = [
     intro: 's2_intro',
     outro: 's2_outro',
     theme: 'hull',
-    music: 'ch2',
+    music: 'dlc_squad',
   },
   {
     id: 's3',
@@ -336,7 +336,7 @@ const missions: MissionDef[] = [
     intro: 's3_intro',
     outro: 's3_outro',
     theme: 'bay',
-    music: 'ch2',
+    music: 'dlc_squad',
   },
   {
     id: 's4',
@@ -439,10 +439,10 @@ const story: Record<string, Line[]> = {
     { who: 'vey', face: 'shout', zh: '槍騎兵回防。奧科羅，你繼續往前頂。', en: 'Lancers, fall back and cover it. Okoro, keep pushing.' },
   ],
   s2_outro: [
-    { who: 'sys', zh: '（閘門打開。門後是一道峽谷，兩側的艙從腳邊一路排到看不見的地方，大半亮著燈。）', en: '(The gate opens on a canyon. Pods line both walls from their feet to where the dark begins, and most of them are lit.)' },
+    { who: 'sys', zh: '（閘門打開。門後是一道峽谷，兩側的艙從腳邊一路排到看不見的地方，大半亮著燈。）', en: '(The gate opens on a canyon. Pods line both walls from their feet to where the dark begins, and most of them are lit.)', cg: 'dlc_cg_gate' },
     { who: 'dietz', zh: '……三千個。', en: '...Three thousand of them.' },
     { who: 'lin', zh: '亮著燈的，是裡面有人的。對不對，中尉？', en: "The lit ones have people in them. Don't they, Lieutenant?" },
-    { who: 'vey', face: 'guilt', zh: '「內容物」。', en: "'Contents.'" },
+    { who: 'vey', face: 'guilt', zh: '「內容物」。', en: "'Contents.'", cg: '' },
     { who: 'okoro', zh: '中尉，爆破班在等妳下令。', en: 'Lieutenant. Demolition is waiting on your word.' },
     { who: 'vey', zh: '……照計畫佈署。我去問清楚。', en: '...Deploy as planned. I am going to ask a question.' },
   ],
@@ -471,10 +471,10 @@ const story: Record<string, Line[]> = {
     { who: 'hale', zh: '幹得好，中尉。全隊退到閘門外，然後引爆。', en: 'Well done, Lieutenant. Pull everyone back past the gate, then detonate.' },
     { who: 'sys', zh: '（薇看著對面牆上的艙。一盞一盞，都是亮的。）', en: '(Vey looks at the pods on the far wall. One after another, every one of them lit.)', music: 'title' },
     { who: 'vey', face: 'guilt', zh: '少校。我不對睡著的人開槍。', en: "Major. I don't shoot people in their sleep." },
-    { who: 'sys', zh: '（她拔出引爆器的編碼核心。三盞綠燈一起熄了。）', en: "(She pulls the detonator's code core. All three green lights go out together.)" },
+    { who: 'sys', zh: '（她拔出引爆器的編碼核心。三盞綠燈一起熄了。）', en: "(She pulls the detonator's code core. All three green lights go out together.)", cg: 'dlc_cg_core' },
     { who: 'okoro', zh: '中尉 ——', en: 'Lieutenant—' },
     { who: 'vey', zh: '士官長，你什麼都沒看到。帶他們回去。', en: 'Sergeant, you saw nothing. Take them home.' },
-    { who: 'hale', zh: '四號小隊，逮捕桑德中尉。這是命令。', en: 'Fourth Squad, place Lieutenant Sander under arrest. That is an order.' },
+    { who: 'hale', zh: '四號小隊，逮捕桑德中尉。這是命令。', en: 'Fourth Squad, place Lieutenant Sander under arrest. That is an order.', cg: '' },
     { who: 'okoro', zh: '……少校，訊號不太好。請再說一次。', en: "...Major, you're breaking up. Say again." },
   ],
   s4_intro: [
@@ -512,4 +512,6 @@ export const SIDE1 = {
   units: { ...units, ...units2 },
   missions: [...missions, ...missions2],
   story: { ...story, ...story2 },
+  /** 開機時就載入的立繪（圖在 public/assets/starfall-dlc/）。跟 SPEAKERS 裡外傳角色的立繪是同一批 */
+  portraits: ['dlc_pt_okoro', 'dlc_pt_dietz', 'dlc_pt_lin', 'dlc_pt_voss', 'dlc_pt_mira'],
 } as const;

@@ -1,0 +1,59 @@
+{
+  "gate": {
+    "refs": [
+      { "img": "title", "use": "the art style, the proportions of mechs, and the exact design of the navy sniper mech" },
+      { "img": "bg_bay", "use": "the place beyond the gate: the sleep bay with its walls of pods" },
+      { "img": "unit:lancer", "use": "the two rifle mechs" },
+      { "img": "unit:bastion", "use": "the heavy mech with the tower shield" }
+    ]
+  },
+  "core": {
+    "refs": [
+      { "img": "title", "use": "the key art: the art style" },
+      { "img": "cg_ending", "use": "how people are drawn in this game's illustrations" },
+      { "img": "pt_vey", "use": "the pilot (in this picture the patch on her shoulder is still in place)" },
+      { "img": "bg_bay", "use": "what is seen through the canopy: the sleep bay with its walls of lit pods" }
+    ]
+  },
+  "platform": {
+    "refs": [
+      { "img": "title", "use": "the art style, the proportions of mechs, and the exact design of the navy sniper mech" },
+      { "img": "cg_tram", "use": "the place: the ice tunnel, the platform and the tram" },
+      { "img": "unit:lancer", "use": "the rifle mech that stays on the platform" }
+    ]
+  },
+  "terminal": {
+    "refs": [
+      { "img": "title", "use": "the key art: the art style and the proportions of mechs" },
+      { "img": "cg_reunion", "use": "how people are drawn in this game's illustrations, and the look of the sleep pods up close" },
+      { "img": "bg_bay", "use": "the place: the sleep bay with its walls of pods" },
+      { "img": "pt_lin", "use": "the young soldier at the terminal" },
+      { "img": "unit:lancer", "use": "her rifle mech, kneeling behind her" }
+    ]
+  },
+  "2209": {
+    "refs": [
+      { "img": "title", "use": "the key art: the art style and the proportions of mechs" },
+      { "img": "cg_reunion", "use": "how people are drawn in this game's illustrations, and how the open pods and the mist look" },
+      { "img": "bg_bay", "use": "the place: the sleep bay with its walls of pods" },
+      { "img": "pt_mira", "use": "the girl sitting up in the pod" },
+      { "img": "pt_lin", "use": "her older sister, the soldier kneeling in front of the pod" },
+      { "img": "unit:lancer", "use": "the rifle mech standing behind them" }
+    ]
+  },
+  "names": {
+    "refs": [
+      { "img": "title", "use": "the art style, the proportions of mechs, the frozen plain and the ringed planet" },
+      { "img": "cg_tribunal", "use": "how people are drawn in this game's illustrations, and the landing field at sunrise" },
+      { "img": "pt_okoro", "use": "the big man with the grey moustache" },
+      { "img": "pt_dietz", "use": "the lanky man with the orange scarf" },
+      { "img": "pt_lin", "use": "the young woman with the black bob" },
+      { "img": "pt_mira", "use": "the girl with the pigtails (here she wears a soldier's coat over her cryo-suit)" },
+      { "img": "pt_voss", "use": "the young man with glasses and the white shoulder cape" },
+      { "img": "pt_echo", "use": "the small white drone" },
+      { "img": "unit:bastion", "use": "the heavy mech with the tower shield" },
+      { "img": "unit:lancer", "use": "the two rifle mechs" },
+      { "img": "unit:breacher", "use": "the lean close-combat mech" }
+    ]
+  }
+}

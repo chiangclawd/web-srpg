@@ -10,7 +10,7 @@ export interface Line extends L10n {
   /** 從這一句開始換成全螢幕插圖（之後的句子沿用）；空字串是從這一句把插圖收掉，立繪回來 */
   cg?: string;
   /** 從這一句開始換配樂 */
-  music?: 'title' | 'battle' | 'boss' | 'ending';
+  music?: 'title' | 'battle' | 'boss' | 'ending' | 'dlc_names';
 }
 
 export const SPEAKERS: Record<Speaker, { name: L10n; portrait?: string; color: number }> = {
@@ -26,12 +26,12 @@ export const SPEAKERS: Record<Speaker, { name: L10n; portrait?: string; color: n
   varga: { name: { zh: '瓦爾加元帥', en: 'Marshal Varga' }, portrait: 'pt_varga', color: 0xd8b24a },
   sys: { name: { zh: '', en: '' }, color: 0x9fb4c8 },
   radio: { name: { zh: '無線電', en: 'Radio' }, color: 0x9fb4c8 },
-  // 外傳「四號小隊」裡的人：只有名牌，沒有立繪
-  okoro: { name: { zh: '奧科羅士官長', en: 'Sgt. Okoro' }, color: 0xc9a86a },
-  dietz: { name: { zh: '迪茨下士', en: 'Cpl. Dietz' }, color: 0xb8c4d8 },
-  lin: { name: { zh: '林一等兵', en: 'Pvt. Lin' }, color: 0xa8d8c0 },
-  voss: { name: { zh: '沃斯少尉', en: 'Ens. Voss' }, color: 0xe0a0a0 },
-  mira: { name: { zh: '米拉', en: 'Mira' }, color: 0xf0c890 },
+  // 外傳「四號小隊」裡的人。立繪是外傳自己的（dlc_ 開頭，圖在 assets/starfall-dlc/，公開版沒有；他們在公開版也不會出場）
+  okoro: { name: { zh: '奧科羅士官長', en: 'Sgt. Okoro' }, portrait: 'dlc_pt_okoro', color: 0xc9a86a },
+  dietz: { name: { zh: '迪茨下士', en: 'Cpl. Dietz' }, portrait: 'dlc_pt_dietz', color: 0xb8c4d8 },
+  lin: { name: { zh: '林一等兵', en: 'Pvt. Lin' }, portrait: 'dlc_pt_lin', color: 0xa8d8c0 },
+  voss: { name: { zh: '沃斯少尉', en: 'Ens. Voss' }, portrait: 'dlc_pt_voss', color: 0xe0a0a0 },
+  mira: { name: { zh: '米拉', en: 'Mira' }, portrait: 'dlc_pt_mira', color: 0xf0c890 },
 };
 
 /**
@@ -70,7 +70,20 @@ export function cgAt(lines: readonly Line[], i: number): string {
  * 這裡寫每一張裁的時候要留哪一段：0 是留最上面，1 是留最下面，沒寫的是 0.5（上下各裁一半）。
  * 重點在畫面下半部的（人物站在前景、背對鏡頭）寫 1，對話框上面才看得到他們。
  */
-export const CG_FOCUS: Record<string, number> = { cg_span: 1, cg_keel: 1, cg_rollcall: 1, cg_landing: 1, cg_tribunal: 0.4, cg_ending: 1 };
+export const CG_FOCUS: Record<string, number> = {
+  cg_span: 1,
+  cg_keel: 1,
+  cg_rollcall: 1,
+  cg_landing: 1,
+  cg_tribunal: 0.4,
+  cg_ending: 1,
+  // 外傳的
+  dlc_cg_gate: 1,
+  dlc_cg_core: 0.1,
+  dlc_cg_terminal: 0.4,
+  dlc_cg_2209: 1,
+  dlc_cg_names: 1,
+};
 
 /** 這段對話用到的全螢幕插圖（貼圖的名字） */
 export function cgKeys(lines: readonly Line[]): string[] {

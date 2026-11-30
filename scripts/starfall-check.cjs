@@ -1407,9 +1407,33 @@ async function cgCheck(browser) {
 /**
  * 外傳（收費 DLC）。公開的建置不帶：任務列表不能出現外傳的分頁（CI 跑的就是這個）。
  * 帶 DLC 的建置（SF_DLC=1 npx vite build）用 EXPECT_DLC=1 跑：分頁在、進去之後換成四幕的分頁、第一幕三關都列出來、只有第一關開著；
- * 第一關開得起來，隊長是薇的長庚，部下說話有名牌；打完記下星數、不給零件，下一關是外傳的第二關；
- * 十二關每一關都開得起來，隊長和配樂都對；全部打完之後四幕都進得去。
+ * 第一關開得起來，隊長是薇的長庚，部下說話有名牌和外傳自己的立繪；打完記下星數、不給零件，下一關是外傳的第二關；
+ * 十二關每一關都開得起來，隊長和配樂都對；外傳自己的插圖出現在劇本標的那一句；全部打完之後四幕都進得去。
+ * 外傳自己的美術（立繪、插圖、配樂）在 public/assets/starfall-dlc/：公開的建置拿不到，帶 DLC 的建置都在、也都在離線清單裡。
  */
+/** 外傳自己的美術（public/assets/starfall-dlc/ 底下的每一個檔案）在這一份建置裡拿不拿得到、在不在離線清單裡 */
+async function dlcArt(page) {
+  const root = path.resolve(__dirname, '../public/assets/starfall-dlc');
+  const files = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) walk(path.join(dir, e.name));
+      else files.push('assets/starfall-dlc/' + path.relative(root, path.join(dir, e.name)).split(path.sep).join('/'));
+    }
+  };
+  if (fs.existsSync(root)) walk(root);
+  return page.evaluate(async (files) => {
+    const served = [];
+    for (const f of files) {
+      const r = await fetch(f, { cache: 'no-store' });
+      // 找不到的網址，預覽伺服器可能回一頁 HTML：看型別才知道是不是真的拿到了
+      if (r.ok && /^(image|audio)\//.test(r.headers.get('content-type') ?? '')) served.push(f);
+    }
+    const sw = await fetch('starfall-sw.js', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : ''));
+    return { files: files.length, served: served.length, listed: files.filter((f) => sw.includes(JSON.stringify(f))).length, mentioned: sw.includes('starfall-dlc'), sw: sw.length };
+  }, files);
+}
+
 async function dlcCheck(browser) {
   const want = !!process.env.EXPECT_DLC;
   const { ctx, page } = await open(browser, { w: 1280, h: 720, dpr: 1, touch: true }, { stars: ALL_STARS, tips: ALL_TIPS, upgrades: MAXED });
@@ -1446,10 +1470,14 @@ async function dlcCheck(browser) {
       return { files, hits };
     });
     ok(leak.files >= 2 && leak.hits.length === 0, '公開的建置：程式和原始碼對照表裡沒有外傳的內容', leak);
+    const art = await dlcArt(page);
+    ok(art.sw > 0 && art.served === 0 && !art.mentioned, '公開的建置：拿不到外傳的美術，離線清單裡也沒有', art);
     await ctx.close();
     return;
   }
   ok(!!tab, '帶 DLC 的建置：任務列表有外傳的分頁');
+  const art = await dlcArt(page);
+  ok(art.sw > 0 && art.served === art.files && art.listed === art.files, '帶 DLC 的建置：外傳的美術都拿得到，也都在離線清單裡', art);
   await press('SfMissions', '外傳');
   await page.waitForFunction(() => window.__sf.scene.getScene('SfMissions').chapter === 5, null, { timeout: 15000 }).catch(() => undefined);
   await page.waitForTimeout(500);
@@ -1485,9 +1513,9 @@ async function dlcCheck(browser) {
   await page.waitForTimeout(500);
   const plate = await page.evaluate(() => {
     const d = window.__sf.scene.getScene('SfDialogue');
-    return { who: d.lines[d.i].who, name: d.nameText.text, portrait: !!d.portrait };
+    return { who: d.lines[d.i].who, name: d.nameText.text, portrait: d.portrait ? d.portrait.texture.key : null, h: d.portrait ? Math.round(d.portrait.displayHeight) : 0 };
   });
-  ok(plate.who === 'dietz' && plate.name === '迪茨下士' && !plate.portrait, '沒有立繪的角色只顯示名牌', plate);
+  ok(plate.who === 'dietz' && plate.name === '迪茨下士' && plate.portrait === 'dlc_pt_dietz' && plate.h > 300, '薇的部下說話時有名牌，立繪是外傳自己的', plate);
   await page.screenshot({ path: path.join(OUT, 'dlc-talk.png') });
   await page.evaluate(() => window.__sf.scene.getScene('SfDialogue').finish());
   await page.waitForFunction(() => window.__sf.scene.getScene('SfBattle').mode === 'idle', null, { timeout: 60000 });
@@ -1497,7 +1525,7 @@ async function dlcCheck(browser) {
     const lead = s.battle.leader();
     return { leader: lead && lead.def.id, track: s.track, mine: s.battle.alive('player').map((u) => u.def.id).sort() };
   });
-  ok(st.leader === 'vey_lt' && st.track === 'battle', '隊長是薇的長庚', st);
+  ok(st.leader === 'vey_lt' && st.track === 'dlc_squad', '隊長是薇的長庚，播的是外傳的戰鬥曲', st);
   ok(st.mine.join() === 'bastion_s,lancer_s,lancer_s,vey_lt', '上場的是四號小隊', st.mine);
   t = await texts('SfHud');
   ok(t.some((x) => x.includes('隊長機「長庚」')), '失敗條件寫的是長庚', t.filter((x) => x.includes('隊長')));
@@ -1528,7 +1556,8 @@ async function dlcCheck(browser) {
 
   // 其餘十一關：開得起來，隊長和配樂都對，各拍一張
   const LEAD = (i) => (i < 4 ? 'vey_lt' : 'bastion_s');
-  const TRACK = { s2: 'ch2', s3: 'ch2', s4: 'boss', s5: 'ch2', s6: 'ch2', s7: 'boss', s8: 'ch3', s9: 'rollcall', s10: 'ch4', s11: 'ch4', s12: 'boss' };
+  // 前兩幕 dlc_squad、後兩幕 dlc_stand；逃兵和撤出 C-7 用首領曲，點名那一關用主線最後一關的
+  const TRACK = { s2: 'dlc_squad', s3: 'dlc_squad', s4: 'boss', s5: 'dlc_squad', s6: 'dlc_squad', s7: 'boss', s8: 'dlc_stand', s9: 'rollcall', s10: 'dlc_stand', s11: 'dlc_stand', s12: 'dlc_stand' };
   for (const m of Object.keys(TRACK)) {
     await page.evaluate((m) => {
       const g = window.__sf;
@@ -1547,6 +1576,60 @@ async function dlcCheck(browser) {
     ok(idle && info.leader === LEAD(Number(m.slice(1)) - 1) && info.track === TRACK[m], m + ' 開得起來，隊長和配樂都對', info);
     await page.screenshot({ path: path.join(OUT, 'dlc-' + m + '.png') });
   }
+  // 外傳自己的立繪和插圖：立繪開機時就載好；插圖出現在劇本標的那一句，中途的收掉之後立繪回來，結尾的留到最後
+  const pts = await page.evaluate(() => ['okoro', 'dietz', 'lin', 'voss', 'mira'].filter((who) => window.__sf.textures.exists('dlc_pt_' + who)));
+  ok(pts.length === 5, '外傳的五張立繪開機時就載入了', pts);
+  const cgNow = () =>
+    page.evaluate(() => {
+      const d = window.__sf.scene.getScene('SfDialogue');
+      return { i: d.i, n: d.lines.length, want: d.cgKey, cg: d.cg ? d.cg.texture.key : null, alpha: d.cg ? Math.round(d.cg.alpha * 100) / 100 : 0, tex: d.portrait ? d.portrait.texture.key : null };
+    });
+  const cgGoto = async (i) => {
+    while ((await cgNow()).i < i) {
+      await page.evaluate(() => {
+        const d = window.__sf.scene.getScene('SfDialogue');
+        d.advance();
+        d.advance();
+      });
+    }
+    await page
+      .waitForFunction(() => {
+        const d = window.__sf.scene.getScene('SfDialogue');
+        return d.cgKey ? !!d.cg && d.cg.texture.key === d.cgKey && d.cg.alpha >= 0.999 : !d.cg;
+      }, null, { timeout: 20000 })
+      .catch(() => undefined);
+    await page.waitForTimeout(300);
+    return cgNow();
+  };
+  // [哪一段, 插圖出現在第幾句, 哪一張, 第幾句收掉（-1 是留到最後）, 收掉之後的立繪]
+  const CGS = [
+    ['s2_outro', 0, 'dlc_cg_gate', 3, 'pt_vey_guilt'],
+    ['s3_outro', 4, 'dlc_cg_core', 7, 'pt_hale'],
+    ['s6_outro', 0, 'dlc_cg_terminal', 3, 'dlc_pt_voss'],
+    ['s9_outro', 5, 'dlc_cg_2209', -1, null],
+    ['s12_outro', 8, 'dlc_cg_names', -1, null],
+  ];
+  for (const [id, at, key, off, tex] of CGS) {
+    await page.evaluate((id) => {
+      const g = window.__sf;
+      if (g.scene.isActive('SfDialogue')) g.scene.stop('SfDialogue');
+      void g.scene.getScene('SfBattle').say(id);
+    }, id);
+    await page.waitForFunction(() => window.__sf.scene.isActive('SfDialogue') && window.__sf.scene.getScene('SfDialogue').i === 0, null, { timeout: 15000 }).catch(() => undefined);
+    await page.waitForTimeout(300);
+    let l = await cgGoto(at);
+    ok(l.cg === key && l.alpha === 1 && l.tex === null, id + ' 的插圖出現在劇本標的那一句', l);
+    await page.screenshot({ path: path.join(OUT, 'dlc-' + key.slice(4).replace('_', '-') + '.png') });
+    if (off >= 0) {
+      l = await cgGoto(off);
+      ok(l.cg === null && l.tex === tex, id + ' 的插圖收掉之後立繪回來', l);
+    } else {
+      l = await cgGoto((await cgNow()).n - 1);
+      ok(l.i === l.n - 1 && l.cg === key, id + ' 的插圖留到這一段結束', l);
+    }
+  }
+  await page.evaluate(() => window.__sf.scene.stop('SfDialogue'));
+
   // 全部打完之後：四幕都進得去，最後一幕列出最後三關
   // （存檔是每次載入頁面時由檢查腳本放進去的，所以另開一個環境，帶著外傳全破的存檔）
   await ctx.close();

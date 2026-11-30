@@ -1,0 +1,20 @@
+{
+  "okoro": {
+    "refs": [{ "img": "pt_vey", "use": "the art style of the game's portraits, and the cut and colours of the military pilot suit. It shows a different person: do not copy her face, hair, build or pose" }]
+  },
+  "dietz": {
+    "refs": [{ "img": "pt_vey", "use": "the art style of the game's portraits, and the cut and colours of the military pilot suit. It shows a different person: do not copy her face, hair, build or pose" }]
+  },
+  "lin": {
+    "refs": [{ "img": "pt_vey", "use": "the art style of the game's portraits, and the cut and colours of the military pilot suit. It shows a different person: do not copy her face, hair or pose" }]
+  },
+  "voss": {
+    "refs": [
+      { "img": "pt_vey", "use": "the art style of the game's portraits, and the cut and colours of the military pilot suit. It shows a different person: do not copy her face, hair, build or pose" },
+      { "img": "pt_hale", "use": "the white, crimson and gold of an officer's coat in this army, for the short shoulder cape. A different person: do not copy his face, hair or coat" }
+    ]
+  },
+  "mira": {
+    "refs": [{ "img": "pt_tomas", "use": "the art style of the game's portraits, and the pale-blue cryo-suit with its sensor cables and the frost. It shows a different person: do not copy his face, hair, beard or pose" }]
+  }
+}

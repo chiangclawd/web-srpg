@@ -245,7 +245,7 @@ export const missions2: MissionDef[] = [
     intro: 's5_intro',
     outro: 's5_outro',
     theme: 'hull',
-    music: 'ch2',
+    music: 'dlc_squad',
   },
   {
     id: 's6',
@@ -287,7 +287,7 @@ export const missions2: MissionDef[] = [
     intro: 's6_intro',
     outro: 's6_outro',
     theme: 'bay',
-    music: 'ch2',
+    music: 'dlc_squad',
   },
   {
     id: 's7',
@@ -368,7 +368,7 @@ export const missions2: MissionDef[] = [
     intro: 's8_intro',
     outro: 's8_outro',
     theme: 'hull',
-    music: 'ch3',
+    music: 'dlc_stand',
   },
   {
     id: 's9',
@@ -452,7 +452,7 @@ export const missions2: MissionDef[] = [
     intro: 's10_intro',
     outro: 's10_outro',
     theme: 'hull',
-    music: 'ch4',
+    music: 'dlc_stand',
   },
   {
     id: 's11',
@@ -481,7 +481,7 @@ export const missions2: MissionDef[] = [
     intro: 's11_intro',
     outro: 's11_outro',
     theme: 'field',
-    music: 'ch4',
+    music: 'dlc_stand',
   },
   {
     id: 's12',
@@ -532,7 +532,7 @@ export const missions2: MissionDef[] = [
     intro: 's12_intro',
     outro: 's12_outro',
     theme: 'field',
-    music: 'boss',
+    music: 'dlc_stand',
   },
 ];
 
@@ -573,10 +573,10 @@ export const story2: Record<string, Line[]> = {
     { who: 'voss', zh: '……教範裡沒有這個。', en: '...That is not in the book.' },
   ],
   s6_outro: [
-    { who: 'sys', zh: '（終端機亮了。一行一行的名字往上捲。）', en: '(The terminal lights up. Names scroll past, line after line.)' },
+    { who: 'sys', zh: '（終端機亮了。一行一行的名字往上捲。）', en: '(The terminal lights up. Names scroll past, line after line.)', cg: 'dlc_cg_terminal' },
     { who: 'lin', zh: '米拉・林。C-7-2209。……生命徵象穩定。', en: 'Mira Lin. C-7-2209. ...Vital signs stable.' },
     { who: 'lin', zh: '她在這裡。士官長，她在我們要炸的這一段。', en: "She's here. Sergeant, she's in the bay we're about to blow." },
-    { who: 'voss', zh: '……一等兵。把艙號再念一次。', en: '...Private. Read that pod number again.' },
+    { who: 'voss', zh: '……一等兵。把艙號再念一次。', en: '...Private. Read that pod number again.', cg: '' },
     { who: 'lin', zh: 'C-7-2209。', en: 'C-7-2209.' },
     { who: 'voss', zh: '我記下來了。不是寫進報告的那種記。', en: 'I have it. Not the kind of record that goes in a report.' },
     { who: 'radio', zh: '「裁決被擊破！重複，少校的座機被擊破 —— 是那群拾荒的！」', en: '"Arbiter is down! Repeat, the Major\'s frame is down. It\'s those scavengers!"' },
@@ -643,7 +643,7 @@ export const story2: Record<string, Line[]> = {
     { who: 'radio', zh: '「航行計畫已更新。目的地：此處。任務狀態……完成。」', en: '"Flight plan updated. Destination: here. Mission status... complete."' },
     { who: 'okoro', zh: '少尉。報告要怎麼寫？', en: 'Ensign. How does the report read?' },
     { who: 'voss', zh: '……照實寫。雖然不會有人信。', en: '...As it happened. Not that anyone will believe it.' },
-    { who: 'sys', zh: '（天亮的時候，林在 2209 號艙前面等。艙蓋是開的。）', en: '(At dawn Lin waits in front of pod 2209. The lid is open.)', music: 'ending' },
+    { who: 'sys', zh: '（天亮的時候，林在 2209 號艙前面等。艙蓋是開的。）', en: '(At dawn Lin waits in front of pod 2209. The lid is open.)', music: 'dlc_names', cg: 'dlc_cg_2209' },
     { who: 'mira', zh: '……姊？妳那台機體好醜。', en: '...Sis? That frame of yours is ugly.' },
     { who: 'lin', zh: '米拉。', en: 'Mira.' },
   ],
@@ -704,13 +704,13 @@ export const story2: Record<string, Line[]> = {
   s12_outro: [
     { who: 'sys', zh: '（登陸場那邊，「審判」單膝跪了下去。）', en: '(Across the field, Tribunal drops to one knee.)' },
     { who: 'varga', face: 'shaken', zh: '……全軍，槍口朝下。', en: '...All units: weapons down.' },
-    { who: 'sys', zh: '（督戰機的砲口垂了下去。一台接一台，預備隊的機體都停了。）', en: "(The Overseer's cannon sinks. One after another the frames of the reserve column come to a halt.)", music: 'ending' },
+    { who: 'sys', zh: '（督戰機的砲口垂了下去。一台接一台，預備隊的機體都停了。）', en: "(The Overseer's cannon sinks. One after another the frames of the reserve column come to a halt.)", music: 'dlc_names' },
     { who: 'vey', zh: '四號小隊。', en: 'Fourth Squad.' },
     { who: 'okoro', zh: '中尉。', en: 'Lieutenant.' },
     { who: 'vey', face: 'smile', zh: '我聽說有人奉命要逮捕我。', en: 'I heard somebody had orders to arrest me.' },
     { who: 'okoro', zh: '訊號一直不好，中尉。現在好了。', en: "The signal was bad the whole time, Lieutenant. It's fine now." },
     { who: 'lin', zh: '中尉，這是米拉。她說那天晚上的發電機，謝謝妳。', en: 'Lieutenant, this is Mira. She says thank you for the generator that night.' },
-    { who: 'echo', zh: '奧科羅士官長、迪茨下士、林一等兵、沃斯少尉。請告訴我你們的名字 —— 全名。', en: 'Sergeant Okoro, Corporal Dietz, Private Lin, Ensign Voss. Please tell me your names. Your full names.' },
+    { who: 'echo', zh: '奧科羅士官長、迪茨下士、林一等兵、沃斯少尉。請告訴我你們的名字 —— 全名。', en: 'Sergeant Okoro, Corporal Dietz, Private Lin, Ensign Voss. Please tell me your names. Your full names.', cg: 'dlc_cg_names' },
     { who: 'voss', zh: '做什麼用？', en: 'What for?' },
     { who: 'echo', face: 'calm', zh: '記住。這是我的工作。', en: 'To remember them. That is my job.' },
     { who: 'dietz', zh: '……艾德蒙・迪茨。不准笑。', en: '...Edmund Dietz. No laughing.' },

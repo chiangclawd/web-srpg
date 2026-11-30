@@ -9,6 +9,7 @@
  *   node scripts/art/starfall-cg.mjs <原圖資料夾> --max=8              # 把缺的生出來，最多 8 張（要花錢）
  *   node scripts/art/starfall-cg.mjs <原圖資料夾> wake --max=1 --redo  # 重做一張（舊的改名留著）
  *   node scripts/art/starfall-cg.mjs <原圖資料夾> --ship               # 原圖縮成遊戲用的 public/assets/starfall/cg_<名字>.webp（不花錢）
+ *   node scripts/art/starfall-cg.mjs <原圖資料夾> --dlc ...            # 外傳的插圖：清單和場面在 prompts/starfall-dlc/，成品放 public/assets/starfall-dlc/
  *
  * 沒有加 --max 就不會發出任何請求。已經有的圖不會重做，除非加 --redo。
  * cg.json 裡某一張寫了 "crop": { "bottom": 0.17 }，--ship 時就先裁掉下面那 17%（左右跟著各裁一點，維持 16:9）：
@@ -26,23 +27,26 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const PROMPTS = path.join(HERE, 'prompts/starfall');
 const ASSETS = path.join(ROOT, 'public/assets/starfall');
+/** 外傳（DLC）的清單、場面和成品另外放：公開的網頁版不帶那個資料夾。共用的畫風（_cg.txt）沿用主線的 */
+export const DLC_PROMPTS = path.join(HERE, 'prompts/starfall-dlc');
+export const DLC_ASSETS = path.join(ROOT, 'public/assets/starfall-dlc');
 
 /** 遊戲裡全螢幕插圖的大小（跟主視覺、結局圖一樣） */
 export const SHIP = { w: 1600, h: 893, quality: 84 };
 /** 參考圖墊的底色：立繪和機體圖是去背的 */
 const GREY = '#8c97a3';
 
-const readPrompt = (f) => fs.readFileSync(path.join(PROMPTS, f), 'utf8').replace(/\r\n/g, '\n');
+const readPrompt = (f, dlc = false) => fs.readFileSync(path.join(dlc ? DLC_PROMPTS : PROMPTS, f), 'utf8').replace(/\r\n/g, '\n');
 
-export function loadSpec() {
-  return JSON.parse(readPrompt('cg.json'));
+export function loadSpec(dlc = false) {
+  return JSON.parse(readPrompt('cg.json', dlc));
 }
 
 /** 參考圖在原圖資料夾裡的檔名 */
 export const refFile = (img) => `ref-${img.replace(':', '-')}.png`;
 
 /** 整段提示詞：場面 + 每張參考圖是拿來參考什麼的 + 共用的畫風和構圖 */
-export function cgPrompt(name, spec) {
+export function cgPrompt(name, spec, dlc = false) {
   const refs = spec[name].refs.map((r, i) => {
     const sprite = r.img.startsWith('unit:')
       ? ' This reference is a small chibi sprite from the game: keep its colours and its distinguishing features, but draw the machine with the realistic proportions of the mechs in the key art.'
@@ -50,7 +54,7 @@ export function cgPrompt(name, spec) {
     return `${i + 1}. ${r.use}.${sprite}`;
   });
   return [
-    readPrompt(`cg_${name}.txt`).trimEnd(),
+    readPrompt(`cg_${name}.txt`, dlc).trimEnd(),
     '',
     'Reference images are attached, in this order. Use them for design and style only, and draw a new picture:',
     ...refs,
@@ -59,8 +63,18 @@ export function cgPrompt(name, spec) {
   ].join('\n');
 }
 
+/** 參考圖用的那張素材在哪：外傳的先找外傳自己的資料夾（它的立繪），沒有再找主線的。還沒做出來的回傳 null */
+export function refSource(img, dlc = false) {
+  if (img.startsWith('unit:')) return path.join(ASSETS, 'codex.webp');
+  for (const dir of dlc ? [DLC_ASSETS, ASSETS] : [ASSETS]) {
+    const f = path.join(dir, `${img}.webp`);
+    if (fs.existsSync(f)) return f;
+  }
+  return null;
+}
+
 /** 從遊戲現有的素材轉出一張參考圖（PNG，去背的墊上灰底） */
-async function buildRef(img, file) {
+async function buildRef(img, file, dlc = false) {
   if (img.startsWith('unit:')) {
     // 圖鑑的圖集裡切出那一台，放大四倍
     const id = img.slice(5);
@@ -75,7 +89,7 @@ async function buildRef(img, file) {
       .toFile(file);
     return;
   }
-  await sharp(path.join(ASSETS, `${img}.webp`)).flatten({ background: GREY }).png().toFile(file);
+  await sharp(refSource(img, dlc)).flatten({ background: GREY }).png().toFile(file);
 }
 
 /** 裁掉上下之後還是 16:9 的那一塊（左右置中） */
@@ -86,15 +100,16 @@ export function cropBox(w, h, crop = {}) {
   return { left: Math.round((w - width) / 2), top, width, height };
 }
 
-async function ship(dir, names) {
-  const spec = loadSpec();
+async function ship(dir, names, dlc) {
+  const spec = loadSpec(dlc);
+  if (dlc) fs.mkdirSync(DLC_ASSETS, { recursive: true });
   for (const name of names) {
     const src = path.join(dir, `${name}.png`);
     if (!fs.existsSync(src)) {
       console.log(`${name}: no image yet`);
       continue;
     }
-    const out = path.join(ASSETS, `cg_${name}.webp`);
+    const out = path.join(dlc ? DLC_ASSETS : ASSETS, `cg_${name}.webp`);
     const meta = await sharp(src).metadata();
     const box = cropBox(meta.width, meta.height, spec[name].crop);
     const info = await sharp(src).extract(box).resize(SHIP.w, SHIP.h, { fit: 'cover', position: 'centre' }).webp({ quality: SHIP.quality, effort: 6 }).toFile(out);
@@ -107,35 +122,39 @@ async function main() {
   const flags = args.filter((a) => a.startsWith('--'));
   const [dir, ...only] = args.filter((a) => !a.startsWith('--'));
   if (!dir) {
-    console.error('usage: starfall-cg.mjs <raw-dir> [name ...] [--prep | --max=<n> [--redo] | --ship]');
+    console.error('usage: starfall-cg.mjs <raw-dir> [name ...] [--dlc] [--prep | --max=<n> [--redo] | --ship]');
     process.exit(2);
   }
-  const spec = loadSpec();
+  const dlc = flags.includes('--dlc');
+  const spec = loadSpec(dlc);
   const unknown = only.filter((n) => !spec[n]);
   if (unknown.length) {
-    console.error(`not in cg.json: ${unknown.join(' ')}`);
+    console.error(`not in ${dlc ? 'starfall-dlc/' : ''}cg.json: ${unknown.join(' ')}`);
     process.exit(2);
   }
   const names = Object.keys(spec).filter((n) => !only.length || only.includes(n));
   fs.mkdirSync(dir, { recursive: true });
-  if (flags.includes('--ship')) return ship(dir, names);
+  if (flags.includes('--ship')) return ship(dir, names, dlc);
 
   const max = Number(flags.find((f) => f.startsWith('--max='))?.slice(6) ?? 0);
   const redo = flags.includes('--redo');
   const prep = flags.includes('--prep');
-  const jobs = names.map((name) => ({ name, out: path.join(dir, `${name}.png`) })).map((j) => ({ ...j, have: fs.existsSync(j.out) }));
-  const todo = jobs.filter((j) => !j.have || redo);
+  // 參考圖還沒做出來的（外傳的插圖要等它的立繪）先不做，也不算進要送的張數
+  const missing = (name) => spec[name].refs.map((r) => r.img).filter((img) => !refSource(img, dlc));
+  const jobs = names.map((name) => ({ name, out: path.join(dir, `${name}.png`) })).map((j) => ({ ...j, have: fs.existsSync(j.out), wait: missing(j.name) }));
+  for (const j of jobs) if (j.wait.length && (!j.have || redo)) console.log(`${j.name}: waiting for ${j.wait.join(', ')}`);
+  const todo = jobs.filter((j) => (!j.have || redo) && !j.wait.length);
   const model = process.env.GEMINI_IMAGE_MODEL ?? 'gemini-3-pro-image';
   const size = process.env.GEMINI_SIZE ?? '2K';
   console.log(`${todo.length} to generate with ${model} at ${size}: ${todo.map((j) => j.name).join(' ') || '(none)'}`);
 
   // 參考圖和提示詞先寫出來（不花錢），--prep 就停在這裡
-  for (const j of prep ? jobs : todo.slice(0, max || 0)) {
+  for (const j of prep ? jobs.filter((x) => !x.wait.length) : todo.slice(0, max || 0)) {
     for (const r of spec[j.name].refs) {
       const f = path.join(dir, refFile(r.img));
-      if (!fs.existsSync(f)) await buildRef(r.img, f);
+      if (!fs.existsSync(f)) await buildRef(r.img, f, dlc);
     }
-    fs.writeFileSync(path.join(dir, `${j.name}.txt`), cgPrompt(j.name, spec));
+    fs.writeFileSync(path.join(dir, `${j.name}.txt`), cgPrompt(j.name, spec, dlc));
   }
   if (prep) {
     console.log(`prompts and reference images written to ${dir}; nothing sent`);
