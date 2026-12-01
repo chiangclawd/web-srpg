@@ -296,6 +296,56 @@
   之後要是有東西改用實際的時間，錄出來那一段就會對不上。`REUSE=1` 沿用上次錄的畫面只重新剪接。
 - **沒有驗證的**：預告片我只抽了畫面看過，沒有人從頭看過、聽過；截圖沒有實際上傳到商店後台試過尺寸。
 
+## App（iOS / Android）
+
+用 Capacitor 把網頁版包成 App。2026-12-01 做好了打包流程和兩個原生專案。**還沒有在任何一支手機上跑過**：
+這台電腦沒有 Android 和 iOS 的建置工具，原生專案能不能編譯要靠 CI，裝到手機上要靠有 Mac 的人。
+
+- **一個版本庫兩個 App**：`capacitor.config.ts` 看環境變數 `CAP_APP` 決定是哪一個。沒設是塔防《王國防線》（`android/`、`ios/`），
+  `CAP_APP=starfall` 是這個遊戲（`android-starfall/`、`ios-starfall/`）。兩邊的網頁資料夾、App ID、簽章、CI 流程都分開。
+- **App ID**：`com.chiangclawd.starfallecho`（照塔防的 `com.chiangclawd.kingdombastion` 取的，名稱「星墜殘響」）。**上架之後不能改**；
+  現在還沒上架，要換就改 `capacitor.config.ts`、`android-starfall/app/build.gradle`（連同 `java/` 底下的資料夾和 `strings.xml`）、
+  `ios-starfall` 專案的 `PRODUCT_BUNDLE_IDENTIFIER`。`tests/starfall/app.test.ts` 會檢查這幾個地方寫的一樣。
+- **建置**：
+  ```
+  npm run build:starfall-app              # 只打包這個遊戲到 dist-starfall-app/（約 50 MB、174 個檔案，不含外傳）
+  npm run cap:starfall -- sync            # 複製進兩個原生專案（等於 CAP_APP=starfall npx cap sync）
+  npm run cap:starfall -- open ios        # 在 Mac 上用 Xcode 打開
+  node scripts/starfall-app-icons.mjs     # 重新產生圖示和啟動畫面（換了來源的圖之後）
+  ```
+  `dist-starfall-app/` 只留離線清單上的檔案（那份清單就是「整個遊戲」），另外兩款遊戲、介紹頁、說明頁、service worker 都拿掉
+  （`scripts/starfall-app-dist.mjs`）。
+- **App 裡跟網頁版不一樣的地方**（`src/starfall/native.ts`；網頁版這些程式都不會跑，Capacitor 的套件也不會下載）：
+  - **存檔另存一份到手機的原生儲存**。iOS 空間不足時可能清掉 App 裡網頁的 localStorage，存檔會整個不見。存檔的每一次寫入都經過
+    `store.ts`，App 版同步一份到原生儲存；開機時 localStorage 沒有的就搬回來。搬回來要在載入遊戲本體**之前**做完
+    （`boot.ts` 是進入點，它做完才載入 `main.ts`）：遊戲的模組一載入就讀設定並記在記憶體裡，晚一步的話搬回來的存檔會被忽略，
+    下一次存檔還會把它蓋掉。這個順序一開始寫錯，是瀏覽器檢查抓到的。
+  - **Android 的返回鍵**跟鍵盤的 Esc 做同一件事（關選單、取消瞄準、回上一頁、戰場上打開選單）；只剩標題畫面時把 App 縮到背景；
+    劇情對話中不反應（Esc 在對話裡是「跳過」，返回鍵太容易誤觸）。
+  - **沒有雲端同步**：Google 登入在 App 的內嵌瀏覽器裡不能用，要改成原生登入（iOS 還得同時提供 Sign in with Apple），排在之後。
+    存檔可以用「存檔」頁的匯出、匯入搬到別台裝置。
+  - 沒有離線快取和「安裝」按鈕（檔案本來就在手機裡），設定頁沒有全螢幕的開關。
+  - 隱私權說明和授權全文開的是公開網站上的那一份，手機會交給瀏覽器開（App 裡自己的頁面沒有網址列和返回鍵，開了關不掉）。沒有網路時打不開，遊戲裡的那一頁有摘要。
+  - 原生專案裡設的：鎖橫向、全螢幕（Android 藏起狀態列和導覽列）、開著遊戲時螢幕不會自己變暗。
+- **圖示和啟動畫面**是從主視覺裁出來的（跟網頁版的主畫面圖示同一張），先頂著用。App Store 要的 1024×1024 是從五百多像素放大的，有點糊。
+- **裝到自己的 iPhone / iPad 試**（要 Mac 和 Xcode；免費的 Apple ID 就可以，不用付費的開發者帳號）：
+  1. Mac 上裝 Xcode 和 Node 22，把版本庫抓下來，`npm ci`。
+  2. `npm run build:starfall-app`，`npm run cap:starfall -- sync ios`，`npm run cap:starfall -- open ios`。
+  3. Xcode 左邊點最上面的 App，到 Signing & Capabilities，Team 選自己的 Apple ID（Personal Team）。
+     說 Bundle Identifier 已經被用過的話，在後面加幾個字（只是自己測試，不影響之後上架用的 ID）。
+  4. iPhone 接上 Mac，上面的裝置選自己的手機，按 ▶。第一次要在手機的「設定 → 一般 → VPN 與裝置管理」信任自己，
+     iOS 16 之後還要先開「開發者模式」（設定 → 隱私權與安全性）。
+  5. 免費的 Apple ID 簽的 App 七天後會打不開，再按一次 ▶ 就好，存檔還在。
+- **Android**：`.github/workflows/starfall-android.yml` 在 CI 上建 APK。合併到 `main` 之後，這個遊戲有變動就會重建，
+  放到 Releases 的「starfall-android-test」（公開的預先發行版，任何人都能下載）。用的是版本庫裡的測試金鑰（`android-starfall/app/sf-test.keystore`，
+  密碼公開）：每次建出來簽名一樣，新版可以直接蓋過舊版、保留存檔。上架 Google Play 要改用自己保管的金鑰，
+  設 `SF_UPLOAD_KEYSTORE_B64`、`SF_KEYSTORE_PASSWORD`、`SF_KEY_ALIAS`、`SF_KEY_PASSWORD` 四個 Secrets 之後 CI 會另外建 AAB。
+  `.github/workflows/starfall-ios.yml` 在 macOS 上編譯模擬器版，只確認專案建得起來，不簽章也不上傳。
+- **檢查**：`tests/starfall/app.test.ts`（網頁資料夾留哪些檔案、哪些存檔要同步、返回鍵在各個畫面做什麼、兩個 App 的設定和原生專案對得上）；
+  瀏覽器檢查的 `app` 那一段用假的原生外殼把只有 App 裡才會跑的程式走一遍（存檔搬回來、改設定同步過去、返回鍵、說明頁的網址）。
+- **沒有驗證的**：真的手機上的一切。WebView 裡的畫面和效能、過場動畫會不會自己播、聲音、原生儲存、系統的返回鍵、
+  鎖橫向、螢幕常亮、瀏海和動態島旁邊的版面、圖示在桌面上的樣子，都還沒有人看過。
+
 ## 外傳（收費 DLC）
 
 外傳「四號小隊」：十二關、分四幕，從議會軍那一邊走過主線的整場仗，玩家指揮議會軍的制式機體。劇情、關卡、機體和還缺什麼都寫在
@@ -323,6 +373,8 @@ src/starfall/
 │   └── types.ts
 ├── data/           units.ts（機體）、missions.ts（關卡，ASCII 地圖）、story.ts（對話）、upgrades.ts（零件與改造）、codex.ts（圖鑑的分類和介紹）、achievements.ts（成就）
 ├── records.ts      圖鑑、成就和挑戰模式的紀錄：哪些遇過、哪些達成、哪些關的挑戰完成了（純函式）
+├── boot.ts         進入點：App 版先把原生儲存裡的存檔搬回來，再載入 main.ts（遊戲本體）
+├── native.ts       App 版才有的事：存檔同步到原生儲存、Android 的返回鍵；store.ts 是存檔寫進 localStorage 的唯一入口
 ├── offline.ts      離線遊玩和安裝到主畫面（頁面這一側）；offline/sw.js 是 service worker 的樣板
 ├── report.ts       回報問題：報告的格式和表單網址；report-env.ts 記錯誤、讀裝置狀態；feedback-config.ts 是表單的設定
 ├── legal.ts        製作名單上的名字、兩份說明頁（public/legal/）的網址

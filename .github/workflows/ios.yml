@@ -6,7 +6,7 @@ on:
   pull_request:
     paths:
       - 'ios/**'
-      - 'capacitor.config.json'
+      - 'capacitor.config.ts'
       - 'package.json'
       - 'package-lock.json'
       - 'src/td/native.ts'
@@ -15,7 +15,7 @@ on:
     branches: [main]
     paths:
       - 'ios/**'
-      - 'capacitor.config.json'
+      - 'capacitor.config.ts'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/ios.yml'

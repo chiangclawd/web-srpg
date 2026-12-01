@@ -18,7 +18,14 @@ try {
 }
 const buildDate = new Date().toISOString().slice(0, 16).replace('T', ' ');
 
-// npm run build:app（vite build --mode app）：只打包塔防，給 Capacitor 包成 iOS / Android App
+// 給 Capacitor 包成 iOS / Android App 的建置，一次只打包一款遊戲：
+// npm run build:app（--mode app）是塔防，npm run build:starfall-app（--mode starfall-app）是《星墜殘響》
+const APP_BUILDS: Record<string, { outDir: string; page: string } | undefined> = {
+  app: { outDir: 'dist-app', page: 'td' },
+  'starfall-app': { outDir: 'dist-starfall-app', page: 'starfall' },
+};
+const page = (name: string): string => fileURLToPath(new URL(`./${name}.html`, import.meta.url));
+
 export default defineConfig(({ mode }) => ({
   base: './',
   // 《星墜殘響》離線遊玩：建置時列出整個遊戲的檔案，產生 starfall-sw.js
@@ -36,18 +43,11 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     target: 'es2022',
-    outDir: mode === 'app' ? 'dist-app' : 'dist',
-    sourcemap: mode !== 'app',
+    outDir: APP_BUILDS[mode]?.outDir ?? 'dist',
+    sourcemap: !APP_BUILDS[mode],
     rollupOptions: {
       // 多頁面：index.html = 戰術 SRPG、td.html = 塔防《王國防線》、starfall.html = 科幻戰棋《星墜殘響》
-      input:
-        mode === 'app'
-          ? { td: fileURLToPath(new URL('./td.html', import.meta.url)) }
-          : {
-              main: fileURLToPath(new URL('./index.html', import.meta.url)),
-              td: fileURLToPath(new URL('./td.html', import.meta.url)),
-              starfall: fileURLToPath(new URL('./starfall.html', import.meta.url)),
-            },
+      input: APP_BUILDS[mode] ? { [APP_BUILDS[mode].page]: page(APP_BUILDS[mode].page) } : { main: page('index'), td: page('td'), starfall: page('starfall') },
     },
   },
 }));
