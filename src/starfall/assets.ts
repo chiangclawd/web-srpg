@@ -13,3 +13,16 @@ export function imageUrl(key: string): string {
 export function musicUrl(name: string): string {
   return name.startsWith(DLC_ART) ? `assets/starfall-dlc/music/${name.slice(DLC_ART.length)}.mp3` : `assets/starfall/music/${name}.mp3`;
 }
+
+/**
+ * 過場動畫的影片：`cs_m1_a` → assets/starfall/video/cs_m1_a.mp4；外傳的（`dlc_cs_…`）放在 assets/starfall-dlc/video/。
+ * 影片本身沒有聲音，聲音是同名的另一個檔（videoSoundUrl），走遊戲自己的音量。
+ */
+export function videoUrl(key: string): string {
+  return key.startsWith(DLC_ART) ? `assets/starfall-dlc/video/${key.slice(DLC_ART.length)}.mp4` : `assets/starfall/video/${key}.mp4`;
+}
+
+/** 過場動畫的聲音（音效和環境音，不含配樂） */
+export function videoSoundUrl(key: string): string {
+  return videoUrl(key).replace(/\.mp4$/, '.m4a');
+}

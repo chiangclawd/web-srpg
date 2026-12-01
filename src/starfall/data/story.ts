@@ -9,6 +9,11 @@ export interface Line extends L10n {
   face?: string;
   /** 從這一句開始換成全螢幕插圖（之後的句子沿用）；空字串是從這一句把插圖收掉，立繪回來 */
   cg?: string;
+  /**
+   * 從這一句開始播這一段過場動畫（影片，見 assets.ts 的 videoUrl）：鋪在插圖上面，播完停在最後一格，之後的句子沿用，
+   * 直到某一句寫了 cg（包含空字串）或另一段 video。影片播不了、或設定裡關掉了，畫面就是同一句的 cg（沒寫 cg 就是平常的樣子）。
+   */
+  video?: string;
   /** 從這一句開始換配樂 */
   music?: 'title' | 'battle' | 'boss' | 'ending' | 'dlc_names';
 }
@@ -70,6 +75,20 @@ export function cgAt(lines: readonly Line[], i: number): string {
   return '';
 }
 
+/** 第 i 句的時候畫面上該是哪一段過場動畫（沒有就是空字串）：看最近一次寫了 video 或 cg 的那一句，那一句有 video 才算 */
+export function videoAt(lines: readonly Line[], i: number): string {
+  for (let j = Math.min(i, lines.length - 1); j >= 0; j--) {
+    const l = lines[j];
+    if (l.video !== undefined || l.cg !== undefined) return l.video ?? '';
+  }
+  return '';
+}
+
+/** 這段對話用到的過場動畫 */
+export function videoKeys(lines: readonly Line[]): string[] {
+  return [...new Set(lines.map((l) => l.video).filter((k): k is string => !!k))];
+}
+
 /**
  * 寬螢幕（橫放的手機）上，插圖放大到鋪滿寬度，上下會被裁掉一些，對話框又蓋住下面將近三分之一。
  * 這裡寫每一張裁的時候要留哪一段：0 是留最上面，1 是留最下面，沒寫的是 0.5（上下各裁一半）。
@@ -113,11 +132,11 @@ export function closingCg(lines: readonly Line[], from: number): number {
 // 各自控制一段殘骸與無人機群；最近它們開始用同一個聲音說話 ——「合唱」。
 export const STORY: Record<string, Line[]> = {
   m1_intro: [
-    { who: 'sys', zh: '冰衛星「霜眠」・C-7 殘段外緣。曙光號墜毀後第 80 年。', en: 'The ice moon Hibernia, outer edge of hull segment C-7. Eighty years after the Aurelia fell.' },
-    { who: 'bruno', zh: '凱，這一帶三年前就被撿乾淨了。我的膝蓋跟我的骨架都在抗議。', en: 'Kai, this stretch was picked clean three years ago. My knees and my frame are both filing complaints.' },
+    { who: 'sys', zh: '冰衛星「霜眠」・C-7 殘段外緣。曙光號墜毀後第 80 年。', en: 'The ice moon Hibernia, outer edge of hull segment C-7. Eighty years after the Aurelia fell.', video: 'cs_m1_a' },
+    { who: 'bruno', zh: '凱，這一帶三年前就被撿乾淨了。我的膝蓋跟我的骨架都在抗議。', en: 'Kai, this stretch was picked clean three years ago. My knees and my frame are both filing complaints.', cg: '' },
     { who: 'kai', zh: '訊號是從這裡發出來的。老爸的筆記也標了這個位置。再挖十分鐘。', en: "The signal came from here. Dad's notes mark this spot too. Ten more minutes." },
     { who: 'bruno', zh: '你上次說十分鐘，我們在暴風雪裡待了一整夜。', en: 'Last time you said ten minutes, we spent the night in a blizzard.' },
-    { who: 'sys', zh: '（鐵砧的裝載臂撬開一個冰封的維修艙。裡面有東西亮了起來。）', en: "(Anvil's loader arm pries open an ice-sealed maintenance pod. Something inside lights up.)", cg: 'cg_wake' },
+    { who: 'sys', zh: '（鐵砧的裝載臂撬開一個冰封的維修艙。裡面有東西亮了起來。）', en: "(Anvil's loader arm pries open an ice-sealed maintenance pod. Something inside lights up.)", cg: 'cg_wake', video: 'cs_m1_b' },
     { who: 'echo', face: 'calm', zh: '……自檢完成。早安。請問現在是航程的第幾年？', en: '...Self-check complete. Good morning. Which year of the voyage is it, please?' },
     { who: 'bruno', face: 'shock', zh: '它會說話。凱，它會說話！', en: 'It talks. Kai, it talks!', cg: '' },
     { who: 'kai', zh: '你是哪一個殘響？報上你控制的區段。', en: 'Which Echo are you? Name the segment you control.' },

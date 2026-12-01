@@ -204,7 +204,7 @@
 - **怎麼安裝**：Android 的 Chrome 開遊戲後，標題畫面下面那一排多一顆「安裝」（瀏覽器判斷這個網站可以安裝時才有；
   也可以從 Chrome 的選單選「安裝應用程式」或「加到主畫面」）。iPhone / iPad 沒有這顆按鈕，要用 Safari 的「分享 → 加入主畫面」。
   安裝設定在 `public/starfall-manifest.json`：全螢幕、鎖橫向。圖示是從主視覺裁的（`scripts/art/starfall-icons.mjs`），先頂著用。
-- **離線**：第一次開的時候，背景把整個遊戲（約 35 MB、一百多個檔案，其中配樂佔 18 MB）存進裝置，標題畫面右下角版本號後面顯示進度
+- **離線**：第一次開的時候，背景把整個遊戲（約 38 MB、一百多個檔案，其中配樂佔 18 MB、過場動畫佔 4 MB）存進裝置，標題畫面右下角版本號後面顯示進度
   （「離線資料 42%」，照檔案大小算），存完變成「可離線遊玩」。之後沒有網路也開得起來，十二關、圖鑑、音樂都在。
 - **更新**：有網路時頁面永遠先拿新版。新版在背景安裝，檔案沒變的直接沿用上一版的快取，只下載有變的（改一張圖就只抓那一張）。
   裝好的時候人還停在標題畫面，頁面自己重新載入一次；已經在玩了就不打斷，下次開遊戲是新的。
@@ -217,7 +217,7 @@
   瀏覽器檢查的 `offline` 那一段自己把建好的 `dist` 端出來，存完之後把伺服器關掉（真的斷網），
   確認重新開得起來、四套地形主題各一關和圖鑑都載得到、音樂載得到，而且塔防的頁面不歸它管。
 - **還沒驗證的**：只在電腦的 Chrome 測過。真的手機上安裝的過程、Android 的全螢幕、iPhone 的 Safari 都還沒試。
-  登入雲端同步之後斷網會怎麼顯示也還沒測。手機網路很慢的話，第一次的 35 MB 可能一次存不完（瀏覽器對背景工作有時間限制）；
+  登入雲端同步之後斷網會怎麼顯示也還沒測。手機網路很慢的話，第一次的 38 MB 可能一次存不完（瀏覽器對背景工作有時間限制）；
   存到哪裡有記著，下次開遊戲接著抓，但這個情況只在測試裡模擬過。
 - **App 版**：星墜殘響自己的 App 還沒做。塔防的 App 打包（`npm run build:app`）現在會把星墜殘響的檔案拿掉，之前被一起包了進去（約 22 MB）。
 
@@ -270,7 +270,7 @@
 給別人的入口：`public/echo/index.html`，網址是 <https://chiangclawd.github.io/web-srpg/echo/>。
 內容是主視覺、特色、截圖、怎麼裝到主畫面、怎麼回報問題，中文為主、每段附一行英文。寫明這是公開測試、目前只在電腦的瀏覽器上完整測過。
 
-- **為什麼放在 `echo/`**：離線快取管的是 `starfall` 開頭的網址，介紹頁和它的截圖放在範圍外面，不會算進第一次要存的 35 MB，
+- **為什麼放在 `echo/`**：離線快取管的是 `starfall` 開頭的網址，介紹頁和它的截圖放在範圍外面，不會算進第一次要存的 38 MB，
   裝成 App 之後也不會被開在全螢幕的 App 視窗裡。主視覺直接用遊戲的 `assets/starfall/title.webp`，沒有另外放一份。
 - **截圖**：`node scripts/starfall-shots.cjs`（先 build 並開 preview）自動擺好八個畫面，存到 `public/echo/shots/`（1600×900 的 webp，合計約 0.8 MB）。
   戰鬥畫面的擺法是先讓雙方各打兩回合，再選一台打得到敵人的機體、按下攻擊，畫面上就有射程、目標和傷害預估。
@@ -333,7 +333,7 @@ src/starfall/
 ```
 
 ```bash
-npm run test:starfall                 # 規則測試（179 項）
+npm run test:starfall                 # 規則測試（185 項）
 npx tsx scripts/starfall-sim.ts       # 自動對戰：每關打不打得過、幾回合
 npx tsx scripts/starfall-sim.ts m3 -v # 逐步列出某一關的過程（加 --easy 用輕鬆難度、--hard 用挑戰模式）
 npx tsx scripts/starfall-sim.ts --lv=2 --cautious --care=2  # 強化線都升到 2 級、謹慎打法、隊長保守；--max 是全部改滿
@@ -412,6 +412,11 @@ node scripts/starfall-check.cjs       # 瀏覽器檢查：手機觸控點一遍�
    新的四首只量過長度和響度（每十秒的音量都平穩，沒有長段的安靜），**沒有人聽過**。
 
 模型原始檔不放在這個公開 repo（在私人的 kingdom-bastion-art 的 `starfall/`）。
+
+3D 劇情過場動畫（2026-12-01 開始；第一關開場的那一段做好了，其他段落還沒做）的流程、花費和進度在 [STARFALL_CUTSCENES.md](STARFALL_CUTSCENES.md)：
+Meshy 生成場景和動作（`scripts/art/meshy.mjs` 的 `text` / `rig` / `anim` / `motion`），Blender 排鏡頭和算圖（`scripts/art/cutscene/`），
+壓成沒有聲音的 H.264 影片和另一條聲音，放在 `public/assets/starfall/video/`。劇本的台詞寫 `video: 'cs_m1_a'` 那一句就會播（`data/story.ts`），
+播不了或設定裡關掉了就看到同一句的插圖。測試在 `tests/starfall/cutscene.test.ts`，瀏覽器檢查是 `video` 那一段。
 
 ## 接下來
 

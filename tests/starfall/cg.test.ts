@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import sharp from 'sharp';
 import { SHIP } from '../../scripts/art/starfall-cg.mjs';
 import { TRACKS } from '../../scripts/art/starfall-music.mjs';
-import { CG_FOCUS, STORY, cgAt, cgKeys, closingCg } from '../../src/starfall/data/story';
+import { CG_FOCUS, STORY, cgAt, cgKeys, closingCg, videoAt } from '../../src/starfall/data/story';
 import type { Line } from '../../src/starfall/data/story';
 import { MISSIONS, battleTrack } from '../../src/starfall/data/missions';
 
@@ -44,9 +44,9 @@ test('插圖：整份劇本只有結局會讓「跳過」停下來，其餘的�
     const stop = closingCg(lines, -1);
     if (id === 'm9_outro') assert.equal(lines[stop].cg, 'cg_ending');
     else assert.equal(stop, -1, `${id} 的插圖沒有收掉，會一路蓋到這段對話結束`);
-    // 空字串只能出現在有插圖的時候
+    // 空字串只能出現在有插圖（或過場動畫）的時候
     lines.forEach((l, i) => {
-      if (l.cg === '') assert.ok(i > 0 && cgAt(lines, i - 1), `${id} 第 ${i + 1} 句收掉插圖，但那時候畫面上沒有插圖`);
+      if (l.cg === '') assert.ok(i > 0 && (cgAt(lines, i - 1) || videoAt(lines, i - 1)), `${id} 第 ${i + 1} 句收掉插圖，但那時候畫面上沒有插圖`);
     });
   }
 });

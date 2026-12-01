@@ -27,6 +27,8 @@ export interface SaveData {
   upgrades: Loadout;
   /** 技能特寫：用技能時劃過畫面的頭像橫帶 */
   cutIn: boolean;
+  /** 過場動畫：劇情裡的影片。關掉的話那幾句只放插圖 */
+  cutscenes: boolean;
   /** 文字大小的倍率（1、1.15、1.3；見 config.ts 的 TEXT_SCALES） */
   textScale: number;
   /** 色盲配色：敵方從紅色改成橘黃色，耐久數字前面多一個 ▼ */
@@ -73,7 +75,7 @@ export function save(): SaveData {
     slot = 1;
   }
   const base = read(SAVE_KEY) as Partial<SaveData>;
-  cache = { sfx: 0.7, stars: {}, tips: [], fast: false, music: 0.5, easy: false, upgrades: {}, cutIn: true, textScale: 1, colorBlind: false, ...base };
+  cache = { sfx: 0.7, stars: {}, tips: [], fast: false, music: 0.5, easy: false, upgrades: {}, cutIn: true, cutscenes: true, textScale: 1, colorBlind: false, ...base };
   // 用的不是存檔 1：進度換成那個存檔的
   if (slot !== 1) Object.assign(cache, cleanProgress(read(slotKey(slot))));
   // 舊存檔或壞掉的欄位：補成空的

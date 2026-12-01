@@ -68,6 +68,39 @@ function sample(name: string): boolean {
   return true;
 }
 
+/**
+ * 過場動畫的聲音：抓一個音檔、解碼，走音效的音量播一次。at 回傳影片現在播到第幾秒，聲音就從那裡接上（檔案抓得慢也對得上畫面）。
+ * 回傳停掉它的函式；還沒抓完就停也可以。抓不到、解不開（有些瀏覽器不支援 AAC）就是沒有聲音，不影響影片。
+ */
+export function playClip(url: string, at: () => number = () => 0): () => void {
+  const a = ac();
+  let src: AudioBufferSourceNode | null = null;
+  let stopped = false;
+  if (a && master && save().sfx > 0) {
+    fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((data) => a.decodeAudioData(data))
+      .then((buf) => {
+        const from = Math.max(0, at());
+        if (stopped || !master || from >= buf.duration) return;
+        src = a.createBufferSource();
+        src.buffer = buf;
+        src.connect(master);
+        src.start(0, from);
+      })
+      .catch(() => undefined);
+  }
+  return () => {
+    stopped = true;
+    try {
+      src?.stop();
+    } catch {
+      // 已經播完了
+    }
+    src = null;
+  };
+}
+
 // ───────── 環境音 ─────────
 
 export type Ambience = 'amb_wind' | 'amb_hum';

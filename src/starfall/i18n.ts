@@ -172,6 +172,7 @@ const STR = {
   setMusic: { zh: '音樂', en: 'Music' },
   setSpeed: { zh: '演出速度', en: 'Animation speed' },
   setCutIn: { zh: '技能特寫', en: 'Skill close-ups' },
+  setCutscenes: { zh: '過場動畫', en: 'Cutscenes' },
   setDifficulty: { zh: '難度', en: 'Difficulty' },
   setLanguage: { zh: '語言', en: 'Language' },
   langName: { zh: '中文', en: 'English' },

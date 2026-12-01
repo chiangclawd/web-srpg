@@ -1,4 +1,4 @@
-// 設定：音量、演出速度、技能特寫、難度、語言、文字大小、色盲配色、全螢幕，以及鍵盤操作的說明；
+// 設定：音量、演出速度、技能特寫、過場動畫、難度、語言、文字大小、色盲配色、全螢幕，以及鍵盤操作的說明；
 // 左下角是「回報問題」，右下角是「製作名單」和「隱私權」（刪除雲端資料在隱私權那一頁）。
 // 疊在別的場景上面（標題畫面或戰鬥選單開它）；關掉時呼叫 onClose，讓底下的畫面照新設定重畫。
 import Phaser from 'phaser';
@@ -19,6 +19,8 @@ export interface SettingsData {
 const W = 1080;
 const COL_W = 490;
 const ROW = 56;
+/** 一欄有幾列（左欄六項；右欄四到五項，最後一列是色盲配色的樣本） */
+const ROWS = 6;
 const CTL_W = 230;
 /** 從這一頁開出去、疊在它上面的頁面 */
 const OVERLAYS = ['SfReport', 'SfCredits', 'SfPrivacy'];
@@ -44,7 +46,7 @@ export class SettingsScene extends Phaser.Scene {
     const keysH = keys ? 104 : 0;
     const cloud = cloudAvailable();
     const cloudH = cloud ? 62 : 0;
-    const H = 84 + 5 * ROW + 74 + cloudH + keysH + 78;
+    const H = 84 + ROWS * ROW + 74 + cloudH + keysH + 78;
     // 放大到文字大小設定的倍率，但整塊面板要留在畫面裡
     const z = Math.min(uiZoom(), (VIEW_H - 16) / H, (w - 16) / W);
     // 擋住底下的畫面
@@ -124,6 +126,11 @@ export class SettingsScene extends Phaser.Scene {
       () => (sv.cutIn = !sv.cutIn),
     );
     choice(
+      'setCutscenes',
+      () => (sv.cutscenes ? T('on') : T('off')),
+      () => (sv.cutscenes = !sv.cutscenes),
+    );
+    choice(
       'setDifficulty',
       () => (sv.easy ? T('diffEasy') : T('diffNormal')),
       () => (sv.easy = !sv.easy),
@@ -182,7 +189,7 @@ export class SettingsScene extends Phaser.Scene {
     }
 
     // 說明：輕鬆難度是什麼、什麼時候生效；色盲配色改了什麼
-    let y = top + 5 * ROW - ROW / 2 + 10;
+    let y = top + ROWS * ROW - ROW / 2 + 10;
     box.add(addText(this, 0, y, `${T('diffNote')}\n${T('colorBlindNote')}`, { size: 13, raw: true, strokeW: 0, color: COL.dim, bold: false, wrap: W - 80, align: 'center', lineSpacing: 5 }).setOrigin(0.5, 0));
     y += 64;
     // 雲端同步：左邊是狀態，右邊是登入（或立即同步、登出）
