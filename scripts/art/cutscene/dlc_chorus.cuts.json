@@ -1,0 +1,133 @@
+{
+  "cs_chorus": {
+    "frames": [
+      0,
+      143
+    ],
+    "crf": 25,
+    "beds": [
+      [
+        "sfx/amb_hum.wav",
+        0.4,
+        0
+      ]
+    ],
+    "split": true,
+    "cues": [
+      [
+        0.6,
+        "sfx/stun.m4a",
+        0.3
+      ],
+      [
+        1.2,
+        "sfx/heal.m4a",
+        0.2
+      ],
+      [
+        1.9,
+        "sfx/heal.m4a",
+        0.22
+      ],
+      [
+        2.6,
+        "sfx/heal.m4a",
+        0.24
+      ],
+      [
+        3.3,
+        "sfx/heal.m4a",
+        0.2
+      ],
+      [
+        4.0,
+        "sfx/heal.m4a",
+        0.2
+      ],
+      [
+        4.7,
+        "sfx/heal.m4a",
+        0.18
+      ],
+      [
+        5.4,
+        "sfx/heal.m4a",
+        0.16
+      ]
+    ],
+    "every": [
+      [
+        "sfx/step.m4a",
+        0.36,
+        3.1,
+        5.0,
+        0.5
+      ]
+    ]
+  },
+  "cs_chorus_preview": {
+    "frames": [
+      0,
+      143
+    ],
+    "crf": 21,
+    "beds": [
+      [
+        "sfx/amb_hum.wav",
+        0.4,
+        0
+      ]
+    ],
+    "cues": [
+      [
+        0.6,
+        "sfx/stun.m4a",
+        0.3
+      ],
+      [
+        1.2,
+        "sfx/heal.m4a",
+        0.2
+      ],
+      [
+        1.9,
+        "sfx/heal.m4a",
+        0.22
+      ],
+      [
+        2.6,
+        "sfx/heal.m4a",
+        0.24
+      ],
+      [
+        3.3,
+        "sfx/heal.m4a",
+        0.2
+      ],
+      [
+        4.0,
+        "sfx/heal.m4a",
+        0.2
+      ],
+      [
+        4.7,
+        "sfx/heal.m4a",
+        0.18
+      ],
+      [
+        5.4,
+        "sfx/heal.m4a",
+        0.16
+      ]
+    ],
+    "every": [
+      [
+        "sfx/step.m4a",
+        0.36,
+        3.1,
+        5.0,
+        0.5
+      ]
+    ]
+  }
+}

@@ -420,10 +420,10 @@ const story: Record<string, Line[]> = {
   ],
   s1_outro: [
     { who: 'dietz', face: 'stunned', zh: '清乾淨了。……中尉，那台工蜂拖的是什麼？', en: 'Clear. ...Lieutenant, what was that Worker dragging?' },
-    { who: 'sys', zh: '（一具冬眠艙，艙蓋上結著新的霜。裡面是個拾荒隊的女孩，睫毛上還有雪。）', en: '(A sleep capsule, its lid rimed with fresh frost. Inside is a salvager girl with snow still on her lashes.)' },
+    { who: 'sys', zh: '（一具冬眠艙，艙蓋上結著新的霜。裡面是個拾荒隊的女孩，睫毛上還有雪。）', en: '(A sleep capsule, its lid rimed with fresh frost. Inside is a salvager girl with snow still on her lashes.)', video: 'dlc_cs_pod', cg: 'dlc_cg_frost' },
     { who: 'lin', zh: '她還有心跳。很慢，可是有。', en: "She has a heartbeat. Slow, but it's there." },
     { who: 'okoro', zh: '它們不是在殺人。是在……收人。', en: "They aren't killing people. They're... collecting them." },
-    { who: 'vey', zh: '少校，四號小隊回報。巢已清除。另外我們找到一個被帶走的人 —— 活的，凍在冬眠艙裡。', en: 'Major, Fourth Squad reporting. Nest cleared. We also found one of the people who were taken. Alive, frozen in a sleep capsule.' },
+    { who: 'vey', zh: '少校，四號小隊回報。巢已清除。另外我們找到一個被帶走的人 —— 活的，凍在冬眠艙裡。', en: 'Major, Fourth Squad reporting. Nest cleared. We also found one of the people who were taken. Alive, frozen in a sleep capsule.', cg: '' },
     { who: 'hale', zh: '知道了。把艙帶回來。報告裡不用寫她是活的。', en: 'Understood. Bring the capsule in. Your report need not say she is alive.' },
     { who: 'vey', face: 'guilt', zh: '……少校？', en: '...Major?' },
     { who: 'hale', zh: '明天 0600 有新命令，中尉。我們要去 C-7。', en: 'New orders at 0600 tomorrow, Lieutenant. We are going to C-7.' },
@@ -440,7 +440,7 @@ const story: Record<string, Line[]> = {
     { who: 'vey', face: 'shout', zh: '槍騎兵回防。奧科羅，你繼續往前頂。', en: 'Lancers, fall back and cover it. Okoro, keep pushing.' },
   ],
   s2_outro: [
-    { who: 'sys', zh: '（閘門打開。門後是一道峽谷，兩側的艙從腳邊一路排到看不見的地方，大半亮著燈。）', en: '(The gate opens on a canyon. Pods line both walls from their feet to where the dark begins, and most of them are lit.)', cg: 'dlc_cg_gate' },
+    { who: 'sys', zh: '（閘門打開。門後是一道峽谷，兩側的艙從腳邊一路排到看不見的地方，大半亮著燈。）', en: '(The gate opens on a canyon. Pods line both walls from their feet to where the dark begins, and most of them are lit.)', cg: 'dlc_cg_gate', video: 'dlc_cs_gate' },
     { who: 'dietz', zh: '……三千個。', en: '...Three thousand of them.' },
     { who: 'lin', zh: '亮著燈的，是裡面有人的。對不對，中尉？', en: "The lit ones have people in them. Don't they, Lieutenant?" },
     { who: 'vey', face: 'guilt', zh: '「內容物」。', en: "'Contents.'", cg: '' },
@@ -496,7 +496,7 @@ const story: Record<string, Line[]> = {
     { who: 'hale', zh: '我知道。命令照舊。', en: 'I know. The order stands.' },
   ],
   s4_outro: [
-    { who: 'sys', zh: '（電車的門打開。林的槍騎兵停在月台上，槍口朝下，沒有上車。）', en: "(The tram doors open. Lin's Lancer stops on the platform with its rifle lowered. She does not board.)", cg: 'dlc_cg_platform' },
+    { who: 'sys', zh: '（電車的門打開。林的槍騎兵停在月台上，槍口朝下，沒有上車。）', en: "(The tram doors open. Lin's Lancer stops on the platform with its rifle lowered. She does not board.)", cg: 'dlc_cg_platform', video: 'dlc_cs_platform' },
     { who: 'lin', zh: '我留下。總要有人告訴少校妳往哪裡走 —— 我會指錯方向。', en: "I'm staying. Somebody has to tell the Major which way you went. I'll point the wrong way." },
     { who: 'lin', zh: '幫我看一眼我妹妹，中尉。她叫米拉，在燈塔站的發電機房。', en: 'Look in on my sister for me, Lieutenant. Her name is Mira. She works the generator room at Lantern Station.' },
     { who: 'vey', face: 'smile', zh: '米拉・林。我記住了。', en: "Mira Lin. I'll remember." },

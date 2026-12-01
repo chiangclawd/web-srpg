@@ -538,11 +538,11 @@ export const missions2: MissionDef[] = [
 
 export const story2: Record<string, Line[]> = {
   s5_intro: [
-    { who: 'sys', zh: '九號轉轍站。薇離開的隔天。少校的縱隊要再去一次 C-7，這一次帶了雙倍的炸藥。', en: "Junction Nine, the day after Vey left. The Major's column is going back to C-7, this time with twice the charges." },
+    { who: 'sys', zh: '九號轉轍站。薇離開的隔天。少校的縱隊要再去一次 C-7，這一次帶了雙倍的炸藥。', en: "Junction Nine, the day after Vey left. The Major's column is going back to C-7, this time with twice the charges.", video: 'dlc_cs_cutter', cg: 'dlc_cg_ensign' },
     { who: 'hale', zh: '四號小隊。你們的中尉跑了，你們的無線電「訊號不良」。我沒有時間辦軍法 —— 所以你們多了一個人。', en: 'Fourth Squad. Your lieutenant ran, and your radio had a "bad signal." I have no time for a court martial. So you get one more man.' },
     { who: 'voss', zh: '沃斯少尉，破門者駕駛。奉命隨隊，確保命令被完整聽見。', en: 'Ensign Voss, Breacher pilot. Assigned to this squad to make sure orders are heard in full.' },
     { who: 'dietz', zh: '意思是來盯我們的。', en: "Meaning he's here to watch us." },
-    { who: 'okoro', face: 'smile', zh: '意思是我們多一台跑得快的。少尉，歡迎。', en: 'Meaning we have one more frame that runs fast. Welcome, Ensign.' },
+    { who: 'okoro', face: 'smile', zh: '意思是我們多一台跑得快的。少尉，歡迎。', en: 'Meaning we have one more frame that runs fast. Welcome, Ensign.', cg: '' },
     { who: 'hale', zh: '工兵要把電車的軌道切斷：機群就是用這條線把人運進 C-7 的。切完之前，別讓任何東西碰到切割機。', en: 'The engineers are cutting the tram line. The swarm uses it to ship people into C-7. Until the cut is finished, nothing touches the cutter.' },
     { who: 'okoro', zh: '守住切割機，五個回合。就位。', en: 'Hold the cutter. Five turns. Positions.' },
   ],
@@ -584,12 +584,12 @@ export const story2: Record<string, Line[]> = {
     { who: 'okoro', face: 'stern', zh: '四號小隊，去接少校。', en: "Fourth Squad. We're going to get the Major." },
   ],
   s7_intro: [
-    { who: 'sys', zh: 'C-7 艙段中央。「裁決」跪在地上，駕駛艙是空的。合唱開始了。', en: 'The centre of bay C-7. The Arbiter is on its knees with its cockpit empty. The Chorus has begun.' },
+    { who: 'sys', zh: 'C-7 艙段中央。「裁決」跪在地上，駕駛艙是空的。合唱開始了。', en: 'The centre of bay C-7. The Arbiter is on its knees with its cockpit empty. The Chorus has begun.', video: 'dlc_cs_chorus', cg: 'dlc_cg_pickup' },
     { who: 'hale', zh: '士官長。我不記得我下過令來接我。', en: 'Sergeant. I do not recall ordering a pickup.' },
     { who: 'okoro', zh: '少校，訊號不太好。請上救護載具。', en: 'Major, the signal is poor. Please board the medevac.' },
     { who: 'hale', face: 'wry', zh: '……這個藉口你們打算用到什麼時候。', en: '...How long do you intend to keep using that excuse.' },
     { who: 'dietz', zh: '用到它不靈為止，少校。', en: 'Until it stops working, sir.' },
-    { who: 'voss', zh: '機群全醒了，但主力衝著那群拾荒的去。我們走側邊，載具跟在堡壘後面。', en: 'The whole swarm is awake, but most of it is going for the scavengers. We take the side. The carrier stays behind the Bastion.' },
+    { who: 'voss', zh: '機群全醒了，但主力衝著那群拾荒的去。我們走側邊，載具跟在堡壘後面。', en: 'The whole swarm is awake, but most of it is going for the scavengers. We take the side. The carrier stays behind the Bastion.', cg: '' },
     { who: 'okoro', zh: '少尉說得對。往閘門走。', en: 'The Ensign has it right. To the gate.' },
   ],
   s7_t3: [
@@ -607,11 +607,11 @@ export const story2: Record<string, Line[]> = {
     { who: 'hale', face: 'wry', zh: '我們要守一條隧道，下士。剛好同路。', en: 'We are holding a tunnel, Corporal. It happens to be on their way.' },
   ],
   s8_intro: [
-    { who: 'sys', zh: '主龍骨・升降機前的隧道。拾荒隊的人剛上去。追在他們後面的東西，正從隧道另一頭湧過來。', en: 'The main keel, in the tunnel before the lift. The salvage crew has just gone up. What was chasing them is pouring in from the far end.' },
+    { who: 'sys', zh: '主龍骨・升降機前的隧道。拾荒隊的人剛上去。追在他們後面的東西，正從隧道另一頭湧過來。', en: 'The main keel, in the tunnel before the lift. The salvage crew has just gone up. What was chasing them is pouring in from the far end.', video: 'dlc_cs_tunnel', cg: 'dlc_cg_lift' },
     { who: 'hale', zh: '隧道由我們守。五個回合，升降機就到頂了。', en: 'We hold the tunnel. Five turns, and the lift reaches the top.' },
     { who: 'lin', zh: '少校，剛才您跟桑德中尉說了什麼？', en: 'Major, what did you say to Lieutenant Sander just now?' },
     { who: 'hale', zh: '我叫她上去，證明我錯了一半。', en: 'I told her to go up and prove me half wrong.' },
-    { who: 'okoro', zh: '另外一半呢，少校？', en: 'And the other half, sir?' },
+    { who: 'okoro', zh: '另外一半呢，少校？', en: 'And the other half, sir?', cg: '' },
     { who: 'hale', zh: '另外一半，我們現在守。就位。', en: 'The other half we hold right here. Positions.' },
   ],
   s8_t3: [
@@ -648,12 +648,12 @@ export const story2: Record<string, Line[]> = {
     { who: 'lin', zh: '米拉。', en: 'Mira.' },
   ],
   s10_intro: [
-    { who: 'sys', zh: '那一夜之後第九天。C-9 殘段。瓦爾加元帥的主力在地平線上降落，第一輪砲擊已經落下來了。', en: "Nine days after that night. Hull segment C-9. Marshal Varga's main force is landing on the horizon, and the first shells have already come down." },
+    { who: 'sys', zh: '那一夜之後第九天。C-9 殘段。瓦爾加元帥的主力在地平線上降落，第一輪砲擊已經落下來了。', en: "Nine days after that night. Hull segment C-9. Marshal Varga's main force is landing on the horizon, and the first shells have already come down.", video: 'dlc_cs_shelling' },
     { who: 'radio', zh: '「全軍注意。爐心必須銷毀。C-4、C-9 兩段列為射擊區。四號小隊，歸建砲列擔任觀測。」', en: '"All units. The core is to be destroyed. Segments C-4 and C-9 are designated fire zones. Fourth Squad, rejoin the gun line as spotters."' },
-    { who: 'dietz', face: 'serious', zh: 'C-9 有人住。四百多個，昨天還煮湯請我們喝。', en: 'People live in C-9. Four hundred of them. Yesterday they were feeding us soup.' },
+    { who: 'dietz', zh: 'C-9 有人住。四百多個，昨天還煮湯請我們喝。', en: 'People live in C-9. Four hundred of them. Yesterday they were feeding us soup.', cg: 'dlc_cg_soup' },
     { who: 'voss', zh: '命令是歸建。', en: 'The order is to rejoin.' },
     { who: 'okoro', zh: '少尉，你聽得很清楚。', en: 'You heard it clearly, Ensign.' },
-    { who: 'voss', face: 'resolve', zh: '很清楚。……訊號不太好，士官長。請再說一次我們要守哪裡。', en: 'Very clearly. ...The signal is poor, Sergeant. Say again what we are holding.' },
+    { who: 'voss', face: 'resolve', zh: '很清楚。……訊號不太好，士官長。請再說一次我們要守哪裡。', en: 'Very clearly. ...The signal is poor, Sergeant. Say again what we are holding.', cg: '' },
     { who: 'okoro', zh: '三座避難艙，居民都在裡面。先鋒的破門者快到了。六個回合，閘門就會關上。', en: "Three shelters with the residents inside. The vanguard's Breachers are almost here. Six turns until the gate seals." },
   ],
   s10_t3: [
@@ -670,11 +670,11 @@ export const story2: Record<string, Line[]> = {
     { who: 'okoro', zh: '所以我們知道它的死角在哪裡。', en: 'Which is why we know where its blind spot is.' },
   ],
   s11_intro: [
-    { who: 'sys', zh: '霜原，日出前。第四門「雷霆」獨自架在一道冰脊後面，旁邊立著護盾投射器。', en: 'The frost plain, before sunrise. The fourth Thunderer sits alone behind an ice ridge with a shield projector at its side.' },
+    { who: 'sys', zh: '霜原，日出前。第四門「雷霆」獨自架在一道冰脊後面，旁邊立著護盾投射器。', en: 'The frost plain, before sunrise. The fourth Thunderer sits alone behind an ice ridge with a shield projector at its side.', video: 'dlc_cs_fourth' },
     { who: 'dietz', face: 'serious', zh: '雷霆三格內打不到人。貼上去，它就是一塊鐵。', en: "A Thunderer can't hit anything within three tiles. Get close and it's a lump of iron." },
-    { who: 'voss', zh: '我先跳過去。破門者本來就是做這個的 —— 只是通常不是對自己人。', en: "I'll jump in first. That is what a Breacher is for. Just not usually against our own." },
+    { who: 'voss', zh: '我先跳過去。破門者本來就是做這個的 —— 只是通常不是對自己人。', en: "I'll jump in first. That is what a Breacher is for. Just not usually against our own.", cg: 'dlc_cg_ridge' },
     { who: 'lin', zh: '護衛的槍騎兵是三連的。我認識他們。', en: 'The escorts are from Third Company. I know them.' },
-    { who: 'okoro', zh: '我們只要那門砲。能不打掉的，就不打掉。', en: "We want the gun and nothing else. What we don't have to destroy, we don't." },
+    { who: 'okoro', zh: '我們只要那門砲。能不打掉的，就不打掉。', en: "We want the gun and nothing else. What we don't have to destroy, we don't.", cg: '' },
   ],
   s11_t4: [
     { who: 'radio', zh: '「四號砲位遭到攻擊！是我們自己的機型 —— 請求支援！」', en: '"Gun Four under attack! They\'re our own frames. Requesting support!"' },
@@ -710,8 +710,8 @@ export const story2: Record<string, Line[]> = {
     { who: 'vey', face: 'smile', zh: '我聽說有人奉命要逮捕我。', en: 'I heard somebody had orders to arrest me.' },
     { who: 'okoro', face: 'smile', zh: '訊號一直不好，中尉。現在好了。', en: "The signal was bad the whole time, Lieutenant. It's fine now." },
     { who: 'lin', face: 'smile', zh: '中尉，這是米拉。她說那天晚上的發電機，謝謝妳。', en: 'Lieutenant, this is Mira. She says thank you for the generator that night.' },
-    { who: 'echo', zh: '奧科羅士官長、迪茨下士、林一等兵、沃斯少尉。請告訴我你們的名字 —— 全名。', en: 'Sergeant Okoro, Corporal Dietz, Private Lin, Ensign Voss. Please tell me your names. Your full names.', cg: 'dlc_cg_names' },
-    { who: 'voss', zh: '做什麼用？', en: 'What for?' },
+    { who: 'echo', zh: '奧科羅士官長、迪茨下士、林一等兵、沃斯少尉。請告訴我你們的名字 —— 全名。', en: 'Sergeant Okoro, Corporal Dietz, Private Lin, Ensign Voss. Please tell me your names. Your full names.', cg: 'dlc_cg_names', video: 'dlc_cs_names' },
+    { who: 'voss', zh: '做什麼用？', en: 'What for?', cg: 'dlc_cg_names' },
     { who: 'echo', face: 'calm', zh: '記住。這是我的工作。', en: 'To remember them. That is my job.' },
     { who: 'dietz', zh: '……艾德蒙・迪茨。不准笑。', en: '...Edmund Dietz. No laughing.' },
     { who: 'sys', zh: '外傳「四號小隊」完。', en: 'End of the side story, "Fourth Squad".' },

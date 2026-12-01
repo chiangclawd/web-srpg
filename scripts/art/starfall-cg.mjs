@@ -1,5 +1,5 @@
 /**
- * 劇情插圖（CG）：照 scripts/art/prompts/starfall/cg.json 的清單，請 Gemini 畫 16:9 的全螢幕插圖。
+ * 劇情插圖（CG）：照 scripts/art/prompts/starfall/cg.json 的清單，請 Gemini（或加 --openai 改請 OpenAI）畫 16:9 的全螢幕插圖。
  * 每一張的場面寫在 cg_<名字>.txt，共用的畫風和構圖要求在 _cg.txt；參考圖（主視覺、立繪、背景、圖鑑裡的機體）
  * 從遊戲現有的素材轉出來，一起送過去，機體和人物才對得上。
  *
@@ -10,11 +10,13 @@
  *   node scripts/art/starfall-cg.mjs <原圖資料夾> wake --max=1 --redo  # 重做一張（舊的改名留著）
  *   node scripts/art/starfall-cg.mjs <原圖資料夾> --ship               # 原圖縮成遊戲用的 public/assets/starfall/cg_<名字>.webp（不花錢）
  *   node scripts/art/starfall-cg.mjs <原圖資料夾> --dlc ...            # 外傳的插圖：清單和場面在 prompts/starfall-dlc/，成品放 public/assets/starfall-dlc/
+ *   node scripts/art/starfall-cg.mjs <原圖資料夾> --openai --cap=3 --max=4   # 改用 OpenAI（openai-image.mjs）；紀錄檔累計快到 3 美元就不再送
  *
  * 沒有加 --max 就不會發出任何請求。已經有的圖不會重做，除非加 --redo。
  * cg.json 裡某一張寫了 "crop": { "bottom": 0.17 }，--ship 時就先裁掉下面那 17%（左右跟著各裁一點，維持 16:9）：
  * 生成的圖有時會在底部畫上一條暗帶，裁掉比重新生成省。
  * 環境變數：GEMINI_API_KEY（金鑰）、GEMINI_IMAGE_MODEL（預設 gemini-3-pro-image）、GEMINI_SIZE（預設 2K）。
+ * 用 OpenAI 時：OPENAI_API_KEY（金鑰）、OPENAI_IMAGE_MODEL（預設 gpt-image-2.6-sunburst）、OPENAI_SIZE（預設 2048x1152）、OPENAI_QUALITY（預設 xhigh）。
  * 花費記在 <原圖資料夾>/ledger.jsonl。
  */
 import fs from 'node:fs';
@@ -45,8 +47,12 @@ export function loadSpec(dlc = false) {
 /** 參考圖在原圖資料夾裡的檔名 */
 export const refFile = (img) => `ref-${img.replace(':', '-')}.png`;
 
-/** 整段提示詞：場面 + 每張參考圖是拿來參考什麼的 + 共用的畫風和構圖 */
-export function cgPrompt(name, spec, dlc = false) {
+/**
+ * 整段提示詞：場面 + 每張參考圖是拿來參考什麼的 + 共用的畫風和構圖。
+ * 用 OpenAI 畫的再加一段（_cg_openai.txt）：它畫得比現有的那一套細，要它照現有的粗線條、平塗來畫，
+ * 也不要把參考圖裡的人（凱、布魯諾）搬進路人裡。
+ */
+export function cgPrompt(name, spec, dlc = false, openai = false) {
   const refs = spec[name].refs.map((r, i) => {
     const sprite = r.img.startsWith('unit:')
       ? ' This reference is a small chibi sprite from the game: keep its colours and its distinguishing features, but draw the machine with the realistic proportions of the mechs in the key art.'
@@ -59,6 +65,7 @@ export function cgPrompt(name, spec, dlc = false) {
     'Reference images are attached, in this order. Use them for design and style only, and draw a new picture:',
     ...refs,
     readPrompt('_cg.txt').trimEnd(),
+    ...(openai ? [readPrompt('_cg_openai.txt').trimEnd()] : []),
     '',
   ].join('\n');
 }
@@ -122,7 +129,7 @@ async function main() {
   const flags = args.filter((a) => a.startsWith('--'));
   const [dir, ...only] = args.filter((a) => !a.startsWith('--'));
   if (!dir) {
-    console.error('usage: starfall-cg.mjs <raw-dir> [name ...] [--dlc] [--prep | --max=<n> [--redo] | --ship]');
+    console.error('usage: starfall-cg.mjs <raw-dir> [name ...] [--dlc] [--prep | --max=<n> [--redo] [--openai [--cap=<usd>]] | --ship]');
     process.exit(2);
   }
   const dlc = flags.includes('--dlc');
@@ -144,8 +151,12 @@ async function main() {
   const jobs = names.map((name) => ({ name, out: path.join(dir, `${name}.png`) })).map((j) => ({ ...j, have: fs.existsSync(j.out), wait: missing(j.name) }));
   for (const j of jobs) if (j.wait.length && (!j.have || redo)) console.log(`${j.name}: waiting for ${j.wait.join(', ')}`);
   const todo = jobs.filter((j) => (!j.have || redo) && !j.wait.length);
-  const model = process.env.GEMINI_IMAGE_MODEL ?? 'gemini-3-pro-image';
-  const size = process.env.GEMINI_SIZE ?? '2K';
+  const openai = flags.includes('--openai');
+  const cap = flags.find((f) => f.startsWith('--cap='))?.slice(6);
+  const model = openai ? (process.env.OPENAI_IMAGE_MODEL ?? 'gpt-image-2.6-sunburst') : (process.env.GEMINI_IMAGE_MODEL ?? 'gemini-3-pro-image');
+  const size = openai ? (process.env.OPENAI_SIZE ?? '2048x1152') : (process.env.GEMINI_SIZE ?? '2K');
+  // OpenAI 的上限是看紀錄檔累計的金額：主線和外傳的原圖在不同資料夾，要算在一起就用 ART_LEDGER 指到同一個檔
+  const ledger = (openai && process.env.ART_LEDGER) || path.join(dir, openai ? 'ledger-openai.jsonl' : 'ledger.jsonl');
   console.log(`${todo.length} to generate with ${model} at ${size}: ${todo.map((j) => j.name).join(' ') || '(none)'}`);
 
   // 參考圖和提示詞先寫出來（不花錢），--prep 就停在這裡
@@ -154,7 +165,7 @@ async function main() {
       const f = path.join(dir, refFile(r.img));
       if (!fs.existsSync(f)) await buildRef(r.img, f, dlc);
     }
-    fs.writeFileSync(path.join(dir, `${j.name}.txt`), cgPrompt(j.name, spec, dlc));
+    fs.writeFileSync(path.join(dir, `${j.name}.txt`), cgPrompt(j.name, spec, dlc, openai));
   }
   if (prep) {
     console.log(`prompts and reference images written to ${dir}; nothing sent`);
@@ -180,13 +191,20 @@ async function main() {
     }
     sent++;
     const refs = spec[j.name].refs.map((r) => path.join(dir, refFile(r.img)));
-    const r = spawnSync(process.execPath, [path.join(HERE, 'gemini-image.mjs'), j.out, path.join(dir, `${j.name}.txt`), ...refs], {
+    const r = spawnSync(process.execPath, [path.join(HERE, openai ? 'openai-image.mjs' : 'gemini-image.mjs'), j.out, path.join(dir, `${j.name}.txt`), ...refs], {
       stdio: 'inherit',
-      env: { ...process.env, GEMINI_IMAGE_MODEL: model, GEMINI_ASPECT: '16:9', GEMINI_SIZE: size, ART_LEDGER: path.join(dir, 'ledger.jsonl') },
+      env: openai
+        ? { ...process.env, OPENAI_IMAGE_MODEL: model, OPENAI_SIZE: size, ART_LEDGER: ledger, ...(cap ? { ART_CAP_USD: cap } : {}) }
+        : { ...process.env, GEMINI_IMAGE_MODEL: model, GEMINI_ASPECT: '16:9', GEMINI_SIZE: size, ART_LEDGER: ledger },
     });
     if (r.status !== 0) {
       failed++;
       console.log(`failed: ${j.name}`);
+      // 累計金額到上限（3）、或請求本身被拒絕：後面的也一樣，不要一張一張試下去
+      if (openai) {
+        console.log('stopped: not sending the rest after a failed OpenAI call');
+        break;
+      }
     }
   }
   console.log(`sent ${sent}, failed ${failed}`);

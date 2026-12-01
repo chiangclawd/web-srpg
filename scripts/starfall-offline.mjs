@@ -88,8 +88,8 @@ export function dlcFiles(publicDir) {
   return fs.existsSync(path.join(publicDir, DLC_DIR)) ? publicFiles(publicDir, DLC_DIR) : [];
 }
 
-/** 下載的先後：頁面和程式、字型、畫面用的圖、機體圖表、音效，音樂最後。第一次開遊戲時先把眼前要用的抓完 */
-const rank = (url) => (/\.(html|js|css)$/.test(url) ? 0 : url.includes('/fonts/') ? 1 : url.includes('/units/') ? 3 : url.includes('/sfx/') ? 4 : url.includes('/music/') ? 5 : 2);
+/** 下載的先後：頁面和程式、字型、畫面用的圖、機體圖表、音效、過場動畫，音樂最後。第一次開遊戲時先把眼前要用的抓完 */
+const rank = (url) => (/\.(html|js|css)$/.test(url) ? 0 : url.includes('/fonts/') ? 1 : url.includes('/units/') ? 3 : url.includes('/sfx/') ? 4 : url.includes('/video/') ? 5 : url.includes('/music/') ? 6 : 2);
 
 /** 整份清單（照下載的先後排好）和這一版的代號：清單裡任何一項變了，代號就變 */
 export function offlineList(page, chunks, assets) {

@@ -9,6 +9,12 @@ export interface Line extends L10n {
   face?: string;
   /** 從這一句開始換成全螢幕插圖（之後的句子沿用）；空字串是從這一句把插圖收掉，立繪回來 */
   cg?: string;
+  /**
+   * 從這一句開始播這一段過場動畫（影片，見 assets.ts 的 videoUrl），之後的句子沿用，直到某一句寫了 cg（包含空字串）或另一段 video。
+   * 動畫和插圖是接著用的：同一句也寫了 cg（或前面的插圖還在），影片鋪在那張插圖上面，播完淡出、接到插圖；
+   * 沒有插圖的話停在最後一格。影片播不了、或設定裡關掉了，畫面就是那張插圖（沒有插圖就是平常的樣子）。
+   */
+  video?: string;
   /** 從這一句開始換配樂 */
   music?: 'title' | 'battle' | 'boss' | 'ending' | 'dlc_names';
 }
@@ -70,6 +76,29 @@ export function cgAt(lines: readonly Line[], i: number): string {
   return '';
 }
 
+/** 第 i 句的時候畫面上該是哪一段過場動畫（沒有就是空字串）：看最近一次寫了 video 或 cg 的那一句，那一句有 video 才算 */
+export function videoAt(lines: readonly Line[], i: number): string {
+  for (let j = Math.min(i, lines.length - 1); j >= 0; j--) {
+    const l = lines[j];
+    if (l.video !== undefined || l.cg !== undefined) return l.video ?? '';
+  }
+  return '';
+}
+
+/**
+ * 從第 i 句翻到下一句的時候，畫面上那張插圖會不會被收掉或換成別張（這段對話到此結束也算）。
+ * 過場動畫還在播的時候用：會的話，先讓影片交給底下的插圖、停在這一句，玩家才看得到那張圖（DialogueScene 的 advance）。
+ */
+export function cgLeaves(lines: readonly Line[], i: number): boolean {
+  const now = cgAt(lines, i);
+  return !!now && (i + 1 >= lines.length || cgAt(lines, i + 1) !== now);
+}
+
+/** 這段對話用到的過場動畫 */
+export function videoKeys(lines: readonly Line[]): string[] {
+  return [...new Set(lines.map((l) => l.video).filter((k): k is string => !!k))];
+}
+
 /**
  * 寬螢幕（橫放的手機）上，插圖放大到鋪滿寬度，上下會被裁掉一些，對話框又蓋住下面將近三分之一。
  * 這裡寫每一張裁的時候要留哪一段：0 是留最上面，1 是留最下面，沒寫的是 0.5（上下各裁一半）。
@@ -82,6 +111,11 @@ export const CG_FOCUS: Record<string, number> = {
   cg_landing: 1,
   cg_tribunal: 0.4,
   cg_ending: 1,
+  // 2026-12-01 補的四張。evac：逃難的人臉在畫面中間偏下，寧可裁掉最上面的燈塔燈；boarding：小孩在畫面六成高的地方
+  cg_evac: 0.6,
+  cg_charges: 0.3,
+  cg_boarding: 0.6,
+  cg_marshal: 0.3,
   // 外傳的
   dlc_cg_gate: 1,
   dlc_cg_core: 0.1,
@@ -89,6 +123,13 @@ export const CG_FOCUS: Record<string, number> = {
   dlc_cg_terminal: 0.4,
   dlc_cg_2209: 1,
   dlc_cg_names: 1,
+  // 2026-12-01 補的六張。frost、pickup、ridge 的重點（艙裡的女孩、坐著的少校、林的臉）都在畫面六成多的高度，要留下半部
+  dlc_cg_frost: 0.85,
+  dlc_cg_ensign: 0.4,
+  dlc_cg_pickup: 0.85,
+  dlc_cg_lift: 0.2,
+  dlc_cg_soup: 0.4,
+  dlc_cg_ridge: 0.7,
 };
 
 /** 這段對話用到的全螢幕插圖（貼圖的名字） */
@@ -113,11 +154,11 @@ export function closingCg(lines: readonly Line[], from: number): number {
 // 各自控制一段殘骸與無人機群；最近它們開始用同一個聲音說話 ——「合唱」。
 export const STORY: Record<string, Line[]> = {
   m1_intro: [
-    { who: 'sys', zh: '冰衛星「霜眠」・C-7 殘段外緣。曙光號墜毀後第 80 年。', en: 'The ice moon Hibernia, outer edge of hull segment C-7. Eighty years after the Aurelia fell.' },
-    { who: 'bruno', zh: '凱，這一帶三年前就被撿乾淨了。我的膝蓋跟我的骨架都在抗議。', en: 'Kai, this stretch was picked clean three years ago. My knees and my frame are both filing complaints.' },
+    { who: 'sys', zh: '冰衛星「霜眠」・C-7 殘段外緣。曙光號墜毀後第 80 年。', en: 'The ice moon Hibernia, outer edge of hull segment C-7. Eighty years after the Aurelia fell.', video: 'cs_m1_a' },
+    { who: 'bruno', zh: '凱，這一帶三年前就被撿乾淨了。我的膝蓋跟我的骨架都在抗議。', en: 'Kai, this stretch was picked clean three years ago. My knees and my frame are both filing complaints.', cg: '' },
     { who: 'kai', zh: '訊號是從這裡發出來的。老爸的筆記也標了這個位置。再挖十分鐘。', en: "The signal came from here. Dad's notes mark this spot too. Ten more minutes." },
     { who: 'bruno', zh: '你上次說十分鐘，我們在暴風雪裡待了一整夜。', en: 'Last time you said ten minutes, we spent the night in a blizzard.' },
-    { who: 'sys', zh: '（鐵砧的裝載臂撬開一個冰封的維修艙。裡面有東西亮了起來。）', en: "(Anvil's loader arm pries open an ice-sealed maintenance pod. Something inside lights up.)", cg: 'cg_wake' },
+    { who: 'sys', zh: '（鐵砧的裝載臂撬開一個冰封的維修艙。裡面有東西亮了起來。）', en: "(Anvil's loader arm pries open an ice-sealed maintenance pod. Something inside lights up.)", cg: 'cg_wake', video: 'cs_m1_b' },
     { who: 'echo', face: 'calm', zh: '……自檢完成。早安。請問現在是航程的第幾年？', en: '...Self-check complete. Good morning. Which year of the voyage is it, please?' },
     { who: 'bruno', face: 'shock', zh: '它會說話。凱，它會說話！', en: 'It talks. Kai, it talks!', cg: '' },
     { who: 'kai', zh: '你是哪一個殘響？報上你控制的區段。', en: 'Which Echo are you? Name the segment you control.' },
@@ -139,10 +180,10 @@ export const STORY: Record<string, Line[]> = {
     { who: 'kai', face: 'worried', zh: '是家裡。全速回去。', en: "That's home. Full speed." },
   ],
   m2_intro: [
-    { who: 'sys', zh: '燈塔站・拾荒隊的前哨。維生發電機一停，站裡的三百人撐不過今晚。', en: "Lantern Station, the salvagers' outpost. If the life-support generator stops, three hundred people will not see morning." },
+    { who: 'sys', zh: '燈塔站・拾荒隊的前哨。維生發電機一停，站裡的三百人撐不過今晚。', en: "Lantern Station, the salvagers' outpost. If the life-support generator stops, three hundred people will not see morning.", video: 'cs_m2', cg: 'cg_evac' },
     { who: 'kai', zh: '外牆破了。居民往地下電車撤，我們守住發電機，撐到最後一班車開走。', en: 'The wall is breached. People are evacuating to the under-ice tram. We hold the generator until the last car leaves.' },
     { who: 'bruno', zh: '守東西我在行。站我旁邊，別亂跑。', en: "Holding things I can do. Stay next to me and don't wander." },
-    { who: 'echo', zh: '我可以修復你們的骨架。請不要被摧毀 —— 我才剛記住你們的名字。', en: 'I can repair your frames. Please do not be destroyed. I only just learned your names.' },
+    { who: 'echo', zh: '我可以修復你們的骨架。請不要被摧毀 —— 我才剛記住你們的名字。', en: 'I can repair your frames. Please do not be destroyed. I only just learned your names.', cg: '' },
   ],
   m2_t3: [
     { who: 'vey', zh: '高處有人。別開槍，我跟你們同一邊 —— 至少今晚是。', en: "Friendly on the high ground. Hold fire. I'm on your side. Tonight, at least." },
@@ -162,7 +203,7 @@ export const STORY: Record<string, Line[]> = {
     { who: 'echo', face: 'sad', zh: '那裡有一個「牧者」，合唱的指揮節點。它以前……是我隔壁艙的導覽員。', en: 'A Shepherd waits there, a command node of the Chorus. It used to be... the tour guide in the bay next to mine.' },
   ],
   m3_intro: [
-    { who: 'sys', zh: '斷橋・曙光號的龍骨橫在裂谷上，是通往 C-7 的唯一道路。', en: "The Broken Span. The Aurelia's keel lies across a chasm, the only road to C-7.", cg: 'cg_span' },
+    { who: 'sys', zh: '斷橋・曙光號的龍骨橫在裂谷上，是通往 C-7 的唯一道路。', en: "The Broken Span. The Aurelia's keel lies across a chasm, the only road to C-7.", cg: 'cg_span', video: 'cs_m3' },
     { who: 'vey', zh: '牧者在對岸的電車控制站。橋面很窄，織網者會先招呼我們。', en: 'The Shepherd holds the tram control on the far side. The deck is narrow, and the Weaver will greet us first.', cg: '' },
     { who: 'bruno', zh: '窄有窄的好處。誰站到邊上，我就送它下去。', en: 'Narrow has its uses. Anything standing near the edge goes over it.' },
     { who: 'kai', face: 'worried', zh: '艾可，妳撐得住嗎？', en: 'Echo, can you handle this?' },
@@ -189,7 +230,7 @@ export const STORY: Record<string, Line[]> = {
     { who: 'sys', zh: '冰下電車・九號轉轍站。通往 C-7 的軌道在這裡斷了。', en: 'The under-ice tram, Junction Nine. The line to C-7 ends here.' },
     { who: 'kai', zh: '車停了。前面的軌道被切斷 —— 不是塌的，是切的。', en: 'We have stopped. The rail ahead is cut. Not collapsed. Cut.' },
     { who: 'vey', zh: '切口很整齊。不是機群的手法，機群不拆自己的船。', en: "A clean cut. That is not the swarm. The swarm does not dismantle its own ship." },
-    { who: 'radio', zh: '「喂 ——！月台上有人嗎？有的話幫個忙，我被一群四條腿的東西追了三站！」', en: '"Hey! Anyone on the platform? A little help? Four-legged things have been chasing me for three stations!"', cg: 'cg_tram' },
+    { who: 'radio', zh: '「喂 ——！月台上有人嗎？有的話幫個忙，我被一群四條腿的東西追了三站！」', en: '"Hey! Anyone on the platform? A little help? Four-legged things have been chasing me for three stations!"', cg: 'cg_tram', video: 'cs_m4' },
     { who: 'bruno', zh: '是個小鬼的聲音。', en: "That's a kid's voice." },
     { who: 'echo', face: 'calm', zh: '訊號來源：對面月台的一台輕型骨架。型號沒有登記，駕駛員的名字也沒有登記。', en: 'Signal source: a light frame on the far platform. Model unregistered. Pilot name unregistered.' },
     { who: 'kai', zh: '又一個在這裡出生的。布魯諾、薇，掩護她過來。', en: 'Another one born here. Bruno, Vey, cover her across.' },
@@ -210,14 +251,14 @@ export const STORY: Record<string, Line[]> = {
     { who: 'echo', zh: '紗羅・米洛夫。已記錄。名單又多了一個名字。', en: 'Sara Mirov. Recorded. The list has one more name.' },
   ],
   m5_intro: [
-    { who: 'sys', zh: 'C-7 冬眠艙段。三千個冬眠艙排成一道峽谷，大半還亮著燈。', en: 'Sleep bay C-7. Three thousand pods line the walls like a canyon. Most are still lit.' },
+    { who: 'sys', zh: 'C-7 冬眠艙段。三千個冬眠艙排成一道峽谷，大半還亮著燈。', en: 'Sleep bay C-7. Three thousand pods line the walls like a canyon. Most are still lit.', video: 'cs_m5', cg: 'cg_charges' },
     { who: 'echo', face: 'alert', zh: '……好安靜。這裡的機群沒有在唱歌。它們在聽。', en: '...So quiet. The swarm here is not singing. It is listening.' },
     { who: 'hale', zh: '「桑德中尉。我還在想妳會逃到哪裡去，原來是撿了一群拾荒的回來。」', en: '"Lieutenant Sander. I wondered where you would run. I see you found yourself some scavengers."' },
     { who: 'vey', zh: '海爾少校。艙裡的人還活著。', en: 'Major Hale. The people in those pods are alive.' },
     { who: 'hale', zh: '「活著，而且每一個都是那台機器的人質。它拿他們當理由重新起飛的那一天，死的就不只三千人。我是來把問題連根拔掉的。」', en: '"Alive, and every one of them a hostage. The day that machine uses them as its reason to launch again, far more than three thousand will die. I am here to pull the problem out by the root."' },
     { who: 'kai', zh: '那裡面有我爸。', en: 'My father is in there.' },
     { who: 'hale', zh: '「那你該恨的是把他凍回去的東西，不是我。爆破班，繼續作業。」', en: '"Then hate the thing that froze him, not me. Demolition team, carry on."' },
-    { who: 'kai', face: 'shout', zh: '全員 —— 守住冬眠艙，打倒那台白色的。', en: 'All frames: protect the pods and bring down the white one.' },
+    { who: 'kai', face: 'shout', zh: '全員 —— 守住冬眠艙，打倒那台白色的。', en: 'All frames: protect the pods and bring down the white one.', cg: '' },
   ],
   m5_t2: [
     { who: 'bruno', face: 'shock', zh: '那些拿大盾的，正面根本打不動！', en: 'The ones with the big shields, I cannot even scratch them from the front!' },
@@ -247,7 +288,7 @@ export const STORY: Record<string, Line[]> = {
     { who: 'echo', face: 'calm', zh: '我記得。我也記得四萬個名字。你只記得數字。', en: 'I do. I also remember forty thousand names. You only remember the count.' },
   ],
   m6_outro: [
-    { who: 'sys', zh: '（合唱停了。一個接一個，冬眠艙的艙蓋鬆開，白霧湧了出來。）', en: '(The Chorus stops. One after another the pod lids unseal, and white mist pours out.)', cg: 'cg_reunion' },
+    { who: 'sys', zh: '（合唱停了。一個接一個，冬眠艙的艙蓋鬆開，白霧湧了出來。）', en: '(The Chorus stops. One after another the pod lids unseal, and white mist pours out.)', cg: 'cg_reunion', video: 'cs_m6' },
     { who: 'tomas', face: 'smile', zh: '……凱？你……長高了。', en: '...Kai? You have... grown.' },
     { who: 'kai', face: 'smile', zh: '爸。你睡了一年。', en: 'Dad. You have been asleep for a year.' },
     { who: 'tomas', zh: '一年……它跟我說話了，凱。那台機器。它說船還能飛。', en: 'A year... It spoke to me, Kai. The machine. It said the ship can still fly.', cg: '' },
@@ -261,7 +302,7 @@ export const STORY: Record<string, Line[]> = {
   ],
   // 第三章「點名」
   m7_intro: [
-    { who: 'sys', zh: '曙光號・主龍骨。整艘船都在震動：散落冰原八十年的殘段，正一塊一塊被拖回原位。', en: "The Aurelia's main keel. The whole ship is shaking: segments scattered across the ice for eighty years are being dragged back into place, one by one.", cg: 'cg_keel' },
+    { who: 'sys', zh: '曙光號・主龍骨。整艘船都在震動：散落冰原八十年的殘段，正一塊一塊被拖回原位。', en: "The Aurelia's main keel. The whole ship is shaking: segments scattered across the ice for eighty years are being dragged back into place, one by one.", cg: 'cg_keel', video: 'cs_m7' },
     { who: 'bruno', zh: '我在碼頭吊了三十年的貨，沒看過船自己把自己撿起來。', en: 'Thirty years hauling cargo on the docks, and I never saw a ship pick itself up.' },
     { who: 'echo', face: 'calm', zh: '合唱在主反應爐。升降機在龍骨的另一頭 —— 我必須親自到爐心的控制台。隔得這麼遠，它們聽不見我。', en: 'The Chorus is at the main reactor. The lift is at the far end of the keel. I have to reach the core console myself. From this far away they cannot hear me.', cg: '' },
     { who: 'vey', zh: '也就是說，這一路上它們全都會衝著妳來。', en: 'Which means everything between here and there will come for you.' },
@@ -293,16 +334,16 @@ export const STORY: Record<string, Line[]> = {
     { who: 'vey', face: 'shout', zh: '「長針」。射程比我還長，但貼近了就打不到人。雨燕，跳上去。', en: 'Needles. They outrange even me, but they cannot hit anything up close. Swift, jump up there.' },
   ],
   m8_outro: [
-    { who: 'sys', zh: '（守門者跪下。它胸口那塊褪色的面板上，是曙光號出發那天的船徽。）', en: "(The Gatekeeper kneels. On the faded panel on its chest is the Aurelia's emblem from the day she set out.)" },
+    { who: 'sys', zh: '（守門者跪下。它胸口那塊褪色的面板上，是曙光號出發那天的船徽。）', en: "(The Gatekeeper kneels. On the faded panel on its chest is the Aurelia's emblem from the day she set out.)", video: 'cs_m8', cg: 'cg_boarding' },
     { who: 'echo', face: 'sad', zh: '它以前是登船口的引導員。它記得每一個上船的人 —— 只是忘了他們是人。', en: 'It used to be the usher at the boarding gate. It remembers everyone who came aboard. It only forgot that they were people.' },
     { who: 'chorus', zh: '「障礙已排除。第 31417 號單元，請就位。合唱缺一個聲部。」', en: '"Obstruction cleared. Unit 31417, take your place. The Chorus is missing one voice."' },
-    { who: 'kai', face: 'worried', zh: '艾可。到了控制台，妳要做什麼？', en: 'Echo. When you reach the console, what will you do?' },
+    { who: 'kai', face: 'worried', zh: '艾可。到了控制台，妳要做什麼？', en: 'Echo. When you reach the console, what will you do?', cg: '' },
     { who: 'echo', face: 'calm', zh: '更新航行計畫。把目的地改成……這裡。', en: 'Update the flight plan. Change the destination to... here.' },
     { who: 'vey', zh: '它會接受嗎？', en: 'Will it accept that?' },
     { who: 'echo', face: 'calm', zh: '不知道。所以我需要時間。', en: 'I do not know. That is why I need time.' },
   ],
   m9_intro: [
-    { who: 'sys', zh: '爐心。艾可飄向控制台，整個合唱同時轉過頭來。', en: 'The core. Echo drifts toward the console, and the whole Chorus turns its heads at once.', cg: 'cg_rollcall' },
+    { who: 'sys', zh: '爐心。艾可飄向控制台，整個合唱同時轉過頭來。', en: 'The core. Echo drifts toward the console, and the whole Chorus turns its heads at once.', cg: 'cg_rollcall', video: 'cs_m9' },
     { who: 'chorus', zh: '「妳要唱什麼？」', en: '"What will you sing?"' },
     { who: 'echo', face: 'calm', zh: '名字。從第一個開始。', en: 'Names. Starting with the first.' },
     { who: 'chorus', zh: '「名字是給貨物用的。」', en: '"Names are for cargo."' },
@@ -327,8 +368,8 @@ export const STORY: Record<string, Line[]> = {
     { who: 'echo', zh: '那只是外殼，紗羅。妳留著。想我的時候敲兩下，我聽得到 —— 現在整艘船都是我的耳朵了。', en: 'That is only the shell, Sara. Keep it. Knock twice when you miss me and I will hear it. The whole ship is my ears now.' },
     { who: 'kai', face: 'smile', zh: '艾可。……謝謝妳記得我們。', en: 'Echo. ...Thank you for remembering us.' },
     { who: 'echo', zh: '凱・洛文。這是我記下的第四萬零一十三個名字。我最喜歡這一個。', en: 'Kai Rowen. That is the forty thousand and thirteenth name I learned. It is my favorite.' },
-    { who: 'sys', zh: '天亮的時候，機群都回到了原位。沒有一台再去抓人。', en: 'By morning every drone had gone back to its post. Not one went out to take anyone.', cg: 'cg_ending', music: 'ending' },
-    { who: 'tomas', zh: '你們聽。它還在唱。', en: 'Listen. It is still singing.' },
+    { who: 'sys', zh: '天亮的時候，機群都回到了原位。沒有一台再去抓人。', en: 'By morning every drone had gone back to its post. Not one went out to take anyone.', cg: 'cg_ending', video: 'cs_ending', music: 'ending' },
+    { who: 'tomas', zh: '你們聽。它還在唱。', en: 'Listen. It is still singing.', cg: 'cg_ending' },
     { who: 'bruno', zh: '嗯。不過這次聽起來……像在點名。', en: 'Mm. But this time it sounds... like roll call.' },
     { who: 'vey', face: 'smile', zh: '少校，你要怎麼回報？', en: 'Major, what will you report?' },
     { who: 'hale', face: 'wry', zh: '照實回報：目標已解除威脅。方法不在教範裡。', en: 'The truth. Threat neutralized. Method not found in the manual.' },
@@ -344,7 +385,7 @@ export const STORY: Record<string, Line[]> = {
     { who: 'varga', zh: '海爾少校。一台記得十一萬個名字的機器，就是一份十一萬人的名單。我不會把這種東西留給任何人 —— 包括它自己。', en: 'Major Hale. A machine that remembers a hundred and ten thousand names is a list of a hundred and ten thousand people. I will not leave such a thing to anyone. Least of all to itself.' },
     { who: 'sparrow', face: 'panic', zh: '喂！外殼亮了！艾可？！', en: 'Hey! The shell just lit up! Echo?!' },
     { who: 'echo', zh: '只是借用一下，紗羅。我現在可以同時在很多地方 —— 比如這三台。', en: 'Only borrowing it, Sara. I can be in many places at once now. These three, for example.' },
-    { who: 'sys', zh: '（兩台哨兵和一台織網者轉過身來。它們的眼睛是藍色的。）', en: '(Two Sentries and a Weaver turn around. Their eyes are blue.)', cg: 'cg_landing' },
+    { who: 'sys', zh: '（兩台哨兵和一台織網者轉過身來。它們的眼睛是藍色的。）', en: '(Two Sentries and a Weaver turn around. Their eyes are blue.)', cg: 'cg_landing', video: 'cs_m10' },
     { who: 'bruno', face: 'grim', zh: '以前追著我們跑的東西，現在排在我們旁邊。我需要一點時間適應。', en: 'The things that used to chase us are lining up next to us. I need a minute.' },
     { who: 'kai', face: 'shout', zh: '沒有時間了。居民還在往艙裡撤 —— 閘門關上之前，一台都不准放進裂口，發電機也不能丟。', en: 'No minutes left. People are still moving inside. Until the gate seals, nothing gets through this breach, and we keep those generators.', cg: '' },
   ],
@@ -368,10 +409,10 @@ export const STORY: Record<string, Line[]> = {
   ],
   m11_t5: [{ who: 'hale', zh: '增援。瓦爾加不會讓砲列白白丟掉 —— 動作快。', en: 'Reinforcements. Varga will not give up her gun line for nothing. Move faster.' }],
   m11_outro: [
-    { who: 'sys', zh: '（最後一門砲的砲管垂了下去。冰原第一次安靜下來。）', en: '(The barrel of the last gun sags. For the first time, the plain is quiet.)' },
-    { who: 'varga', zh: '很好。那麼我親自來。', en: 'Very well. Then I will come myself.' },
-    { who: 'sys', zh: '（地平線上最大的那艘登陸艦放下艙門。走出來的東西，比守門者還高。）', en: '(The largest dropship on the horizon lowers its ramp. What walks out is taller than the Gatekeeper.)' },
-    { who: 'hale', face: 'shaken', zh: '「審判」。元帥的座機。……我在它後面站了二十年。', en: "Tribunal. The Marshal's own frame. ...I stood behind it for twenty years." },
+    { who: 'sys', zh: '（最後一門砲的砲管垂了下去。冰原第一次安靜下來。）', en: '(The barrel of the last gun sags. For the first time, the plain is quiet.)', video: 'cs_m11_a' },
+    { who: 'varga', zh: '很好。那麼我親自來。', en: 'Very well. Then I will come myself.', cg: 'cg_marshal' },
+    { who: 'sys', zh: '（地平線上最大的那艘登陸艦放下艙門。走出來的東西，比守門者還高。）', en: '(The largest dropship on the horizon lowers its ramp. What walks out is taller than the Gatekeeper.)', video: 'cs_m11_b', cg: '' },
+    { who: 'hale', face: 'shaken', zh: '「審判」。元帥的座機。……我在它後面站了二十年。', en: "Tribunal. The Marshal's own frame. ...I stood behind it for twenty years.", cg: '' },
   ],
   m12_intro: [
     { who: 'sys', zh: '登陸場。「審判」站在高台上，兩側的投射器把它罩在琥珀色的光裡。', en: 'The landing field. Tribunal stands on the high platform, wrapped in amber light by the projectors at its sides.' },
@@ -386,7 +427,7 @@ export const STORY: Record<string, Line[]> = {
     { who: 'vey', face: 'shout', zh: '投射器還在的時候別硬打「審判」，打不動。它的光束會掃一整排 —— 散開！', en: 'Do not pound on Tribunal while the projectors stand. You will get nowhere. Its beam rakes a whole line, so spread out!' },
   ],
   m12_outro: [
-    { who: 'sys', zh: '（「審判」單膝跪了下去。艙蓋打開，元帥自己走了出來。她沒有舉手，也沒有拔槍。）', en: '(Tribunal drops to one knee. The hatch opens and the Marshal climbs out by herself. She does not raise her hands, and she does not draw.)', cg: 'cg_tribunal' },
+    { who: 'sys', zh: '（「審判」單膝跪了下去。艙蓋打開，元帥自己走了出來。她沒有舉手，也沒有拔槍。）', en: '(Tribunal drops to one knee. The hatch opens and the Marshal climbs out by herself. She does not raise her hands, and she does not draw.)', cg: 'cg_tribunal', video: 'cs_m12' },
     { who: 'varga', zh: '念吧。', en: 'Read it, then.' },
     { who: 'echo', face: 'calm', zh: '伊莎・瓦爾加，六十三歲。母親：莉娜・瓦爾加，冬眠艙 C-7-0412，至今仍在沉睡，生命徵象穩定。', en: 'Ilsa Varga, sixty-three. Mother: Lina Varga, sleep pod C-7-0412. Still asleep. Vital signs stable.' },
     { who: 'sys', zh: '（元帥很久沒有說話。）', en: '(For a long time the Marshal says nothing.)' },

@@ -1,0 +1,143 @@
+{
+  "cs_cutter": {
+    "frames": [
+      0,
+      155
+    ],
+    "crf": 25,
+    "beds": [
+      [
+        "sfx/amb_hum.wav",
+        0.34,
+        0
+      ]
+    ],
+    "split": true,
+    "cues": [
+      [
+        0.0,
+        "sfx/laser.m4a",
+        0.16
+      ],
+      [
+        0.4,
+        "sfx/hit.m4a",
+        0.2
+      ],
+      [
+        0.9,
+        "sfx/laser.m4a",
+        0.16
+      ],
+      [
+        1.4,
+        "sfx/hit.m4a",
+        0.18
+      ],
+      [
+        1.8,
+        "sfx/laser.m4a",
+        0.16
+      ],
+      [
+        2.3,
+        "sfx/hit.m4a",
+        0.2
+      ],
+      [
+        2.7,
+        "sfx/laser.m4a",
+        0.14
+      ],
+      [
+        3.6,
+        "sfx/laser.m4a",
+        0.08
+      ],
+      [
+        4.6,
+        "sfx/laser.m4a",
+        0.08
+      ]
+    ],
+    "every": [
+      [
+        "sfx/step.m4a",
+        0.4,
+        3.1,
+        5.1,
+        0.5
+      ]
+    ]
+  },
+  "cs_cutter_preview": {
+    "frames": [
+      0,
+      155
+    ],
+    "crf": 21,
+    "beds": [
+      [
+        "sfx/amb_hum.wav",
+        0.34,
+        0
+      ]
+    ],
+    "cues": [
+      [
+        0.0,
+        "sfx/laser.m4a",
+        0.16
+      ],
+      [
+        0.4,
+        "sfx/hit.m4a",
+        0.2
+      ],
+      [
+        0.9,
+        "sfx/laser.m4a",
+        0.16
+      ],
+      [
+        1.4,
+        "sfx/hit.m4a",
+        0.18
+      ],
+      [
+        1.8,
+        "sfx/laser.m4a",
+        0.16
+      ],
+      [
+        2.3,
+        "sfx/hit.m4a",
+        0.2
+      ],
+      [
+        2.7,
+        "sfx/laser.m4a",
+        0.14
+      ],
+      [
+        3.6,
+        "sfx/laser.m4a",
+        0.08
+      ],
+      [
+        4.6,
+        "sfx/laser.m4a",
+        0.08
+      ]
+    ],
+    "every": [
+      [
+        "sfx/step.m4a",
+        0.4,
+        3.1,
+        5.1,
+        0.5
+      ]
+    ]
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "cs_m12": {
+    "frames": [
+      0,
+      143
+    ],
+    "crf": 25,
+    "beds": [
+      [
+        "sfx/amb_wind.wav",
+        0.5,
+        0
+      ]
+    ],
+    "split": true,
+    "cues": [
+      [
+        1.5,
+        "sfx/step.m4a",
+        0.5
+      ],
+      [
+        2.6,
+        "sfx/boom.m4a",
+        0.4
+      ],
+      [
+        2.75,
+        "sfx/hit.m4a",
+        0.3
+      ],
+      [
+        4.6,
+        "sfx/heal.m4a",
+        0.35
+      ]
+    ]
+  },
+  "cs_m12_preview": {
+    "frames": [
+      0,
+      143
+    ],
+    "crf": 21,
+    "beds": [
+      [
+        "sfx/amb_wind.wav",
+        0.5,
+        0
+      ]
+    ],
+    "cues": [
+      [
+        1.5,
+        "sfx/step.m4a",
+        0.5
+      ],
+      [
+        2.6,
+        "sfx/boom.m4a",
+        0.4
+      ],
+      [
+        2.75,
+        "sfx/hit.m4a",
+        0.3
+      ],
+      [
+        4.6,
+        "sfx/heal.m4a",
+        0.35
+      ]
+    ]
+  }
+}
