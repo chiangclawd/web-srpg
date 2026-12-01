@@ -1,0 +1,58 @@
+name: Starfall iOS build
+
+# 《星墜殘響》的 iOS 專案（Capacitor，在 ios-starfall/）：在 macOS 上編譯模擬器版，確認專案建得起來。
+# 不簽章、不上傳；裝到自己的 iPhone 要在 Mac 的 Xcode 裡用 Apple ID 簽章（見 STARFALL_README.md「App」）。
+on:
+  pull_request:
+    paths:
+      - 'ios-starfall/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/starfall-app-dist.mjs'
+      - 'src/starfall/native.ts'
+      - '.github/workflows/starfall-ios.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ios-starfall/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/starfall-ios.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: starfall-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-latest
+    env:
+      # capacitor.config.ts 看這個決定是哪一個 App
+      CAP_APP: starfall
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web app
+        run: npm run build:starfall-app
+
+      - name: Copy into the iOS project
+        run: npx cap sync ios
+
+      - name: Build for the simulator
+        run: |
+          xcodebuild -project ios-starfall/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 40
+          exit ${PIPESTATUS[0]}

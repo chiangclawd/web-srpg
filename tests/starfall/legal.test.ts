@@ -49,7 +49,8 @@ test('授權頁：遊戲的程式直接引用的套件都列了，每個套件�
     };
     visit(sf);
   }
-  assert.deepEqual([...used].sort(), ['firebase', 'phaser']);
+  // @capacitor 的兩個是 App 版才動態載入的（src/starfall/native.ts）；它們共用的 @capacitor/core 由建置時的檢查把關
+  assert.deepEqual([...used].sort(), ['@capacitor/app', '@capacitor/preferences', 'firebase', 'phaser']);
   for (const p of used) assert.ok(LICENSED.includes(p), `${p} 沒有列在授權頁`);
   const html = page(LEGAL.licenses);
   for (const p of PACKAGES) for (const n of p.names) assert.ok(html.includes(`${n} `), `授權頁上沒有 ${n}`);

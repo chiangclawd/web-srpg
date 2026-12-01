@@ -11,6 +11,7 @@ import { withSideUnits } from './dlc';
 import { UNITS } from './data/units';
 import type { SlotId, SuspendRaw } from './cloud/merge';
 import { activeSlot } from './save';
+import { removeItem, setItem } from './store';
 
 /** 存檔 1 的戰鬥（跟只有一個存檔的舊版同一個位置）；存檔 2、3 在後面加 _2、_3 */
 export const SUSPEND_KEY = 'starfall_battle_v1';
@@ -21,7 +22,7 @@ const atKey = (n: SlotId): string => (n === 1 ? SUSPEND_AT_KEY : `${SUSPEND_AT_K
 const listeners = new Set<() => void>();
 
 function stamp(n: SlotId): void {
-  localStorage.setItem(atKey(n), String(Date.now()));
+  setItem(atKey(n), String(Date.now()));
   for (const cb of [...listeners]) cb();
 }
 
@@ -41,9 +42,9 @@ export function suspendRaw(n: SlotId = activeSlot()): SuspendRaw {
 /** 把別台裝置（或匯入的檔案）的那場戰鬥放進來，或清掉。內容對不對，接著打的時候 loadSuspend 會檢查 */
 export function applySuspendRaw(s: SuspendRaw, n: SlotId = activeSlot()): void {
   try {
-    if (s.json === null) localStorage.removeItem(dataKey(n));
-    else localStorage.setItem(dataKey(n), s.json);
-    localStorage.setItem(atKey(n), String(s.at));
+    if (s.json === null) removeItem(dataKey(n));
+    else setItem(dataKey(n), s.json);
+    setItem(atKey(n), String(s.at));
   } catch {
     // 寫不進去：這台裝置就沒有這場戰鬥
   }
@@ -60,7 +61,7 @@ export function saveSuspend(b: Battle, upgrades: Loadout): void {
   if (!snap) return;
   const n = activeSlot();
   try {
-    localStorage.setItem(dataKey(n), JSON.stringify({ snap, upgrades } satisfies Suspended));
+    setItem(dataKey(n), JSON.stringify({ snap, upgrades } satisfies Suspended));
     stamp(n);
   } catch {
     // 無痕模式之類寫不進去：這場照常打，只是不能中途離開再回來
@@ -70,7 +71,7 @@ export function saveSuspend(b: Battle, upgrades: Loadout): void {
 export function clearSuspend(n: SlotId = activeSlot()): void {
   try {
     if (localStorage.getItem(dataKey(n)) === null) return;
-    localStorage.removeItem(dataKey(n));
+    removeItem(dataKey(n));
     stamp(n);
   } catch {
     // 沒有可以清的

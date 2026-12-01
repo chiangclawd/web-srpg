@@ -9,6 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "build:app": "tsc --noEmit && vite build --mode app && node scripts/app-dist.mjs",
     "cap:android": "npm run build:app && cap sync android",
+    "build:starfall-app": "tsc --noEmit && vite build --mode starfall-app && node scripts/starfall-app-dist.mjs",
+    "cap:starfall": "node scripts/starfall-cap.mjs",
     "preview": "vite preview",
     "balance": "tsx scripts/balance-sim.ts",
     "optimize-assets": "node scripts/optimize-assets.mjs",

@@ -20,7 +20,7 @@
 //  14. 每個任務各用自動對戰打完一次（我方也交給 AI），確認演出、敵方回合、結算都沒有程式錯誤；
 //      順便確認每一關播的是那一章的戰鬥曲，有首領的關卡打起來之後換成首領曲
 // 用法：先 npx vite build && npx vite preview --port 4173，再 node scripts/starfall-check.cjs [截圖資料夾]
-// （Playwright 用全域安裝的版本時設 PLAYWRIGHT=/path/to/playwright；GAME_URL 可改網址；ONLY=click,hangar,big,pick,codex,challenge,offline,report,faces,privacy,cg,video,dlc,m10 只跑其中幾段；
+// （Playwright 用全域安裝的版本時設 PLAYWRIGHT=/path/to/playwright；GAME_URL 可改網址；ONLY=click,hangar,big,pick,codex,challenge,offline,report,faces,privacy,cg,video,dlc,app,m10 只跑其中幾段；
 //   SLOW=4 把網頁的 CPU 放慢四倍，用來重現 CI 上慢的機器。CI 把這份檢查拆成幾個平行的工作，見 .github/workflows/phone-check.yml）
 const path = require('node:path');
 const fs = require('node:fs');
@@ -43,7 +43,7 @@ const MAXED = {
 // CI 把這份檢查拆成幾個平行的工作，一個工作跑一份（PART=ui）。每一段都要放進其中一份，漏掉的話這支程式一開始就會報錯；
 // 多加一份的時候 .github/workflows/phone-check.yml 的 matrix 也要加（tests/starfall/ci.test.ts 會對）。
 const PARTS = {
-  ui: ['click', 'hangar', 'big', 'pick', 'codex', 'challenge', 'offline', 'report', 'faces', 'privacy', 'cg', 'video', 'dlc'],
+  ui: ['click', 'hangar', 'big', 'pick', 'codex', 'challenge', 'offline', 'report', 'faces', 'privacy', 'cg', 'video', 'dlc', 'app'],
   'ch1-2': ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'],
   ch3: ['m7', 'm8', 'm9'],
   epilogue: ['m10', 'm11', 'm12'],
@@ -1997,8 +1997,175 @@ async function videoCheck(browser) {
   await ctx.close();
 }
 
+/**
+ * App 版（Capacitor 包成的 iOS / Android App）：原生的外殼用假的代替，在瀏覽器裡把只有 App 裡才會跑的程式走一遍。
+ * 假的外殼照 @capacitor/android 的 native-bridge.js 做：window.Capacitor.isNativePlatform() 是 true，
+ * 有外掛的清單（PluginHeaders）和呼叫原生的兩個入口。原生儲存用一個物件代替，返回鍵由這裡觸發。
+ * 檢查不到的：真的 WebView、真的原生儲存、系統的返回鍵、鎖橫向、螢幕常亮，那些要裝到手機上看。
+ */
+async function appCheck(browser) {
+  const view = { w: 844, h: 390, dpr: 2, touch: true };
+  const fakeNative = (seed) => {
+    const listeners = {};
+    const native = (window.__native = {
+      store: seed,
+      minimized: 0,
+      calls: [],
+      back: () => (listeners['App.backButton'] || []).forEach((cb) => cb({ canGoBack: false })),
+    });
+    window.__opened = [];
+    window.open = (u) => (window.__opened.push(u), null);
+    window.androidBridge = { postMessage() {} };
+    const promise = (names) => names.map((name) => ({ name, rtype: 'promise' }));
+    window.Capacitor = {
+      isNativePlatform: () => true,
+      getPlatform: () => 'android',
+      PluginHeaders: [
+        { name: 'Preferences', methods: promise(['configure', 'get', 'set', 'remove', 'clear', 'keys', 'migrate', 'removeOld']) },
+        { name: 'App', methods: [{ name: 'addListener' }, { name: 'removeListener' }, ...promise(['minimizeApp', 'exitApp', 'getInfo', 'getState', 'getLaunchUrl', 'removeAllListeners'])] },
+      ],
+      async nativePromise(plugin, method, o) {
+        native.calls.push(`${plugin}.${method}`);
+        if (plugin === 'Preferences' && method === 'keys') return { keys: Object.keys(native.store) };
+        if (plugin === 'Preferences' && method === 'get') return { value: o.key in native.store ? native.store[o.key] : null };
+        if (plugin === 'Preferences' && method === 'set') native.store[o.key] = o.value;
+        if (plugin === 'Preferences' && method === 'remove') delete native.store[o.key];
+        if (plugin === 'App' && method === 'minimizeApp') native.minimized++;
+        return undefined;
+      },
+      nativeCallback(plugin, method, o, cb) {
+        native.calls.push(`${plugin}.${method}`);
+        if (method === 'addListener') (listeners[`${plugin}.${o.eventName}`] ||= []).push(cb);
+        return Promise.resolve(`cb${native.calls.length}`);
+      },
+    };
+  };
+  /** seed：原生儲存裡原本有的；local：WebView 的 localStorage 裡原本有的 */
+  const openApp = async (seed, local) => {
+    // 這裡不擋 service worker：要確認 App 版自己不會去註冊
+    const ctx = await browser.newContext({ viewport: { width: view.w, height: view.h }, deviceScaleFactor: view.dpr, isMobile: true, hasTouch: true, serviceWorkers: 'allow' });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => ok(false, `程式錯誤：${e.message}`));
+    await page.addInitScript({ content: `(${fakeNative.toString()})(${JSON.stringify(seed)});` });
+    await page.addInitScript((s) => {
+      for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
+    }, local);
+    await page.goto(URL);
+    await page.waitForFunction(() => window.__sf && window.__sf.scene.isActive('SfTitle'), null, { timeout: 120000 });
+    await page.waitForTimeout(500);
+    return { ctx, page };
+  };
+  const native = (page) => page.evaluate(() => ({ store: { ...window.__native.store }, minimized: window.__native.minimized, calls: window.__native.calls.slice() }));
+  const local = (page, keys) => page.evaluate((keys) => Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)])), keys);
+  const isActive = (page, key) => page.evaluate((key) => window.__sf.scene.isActive(key), key);
+  /** 按一下返回鍵。兩下之間要隔開：連按只算一次 */
+  const back = async (page) => {
+    await page.waitForTimeout(450);
+    await page.evaluate(() => window.__native.back());
+    await page.waitForTimeout(500);
+  };
+  const texts = (page, scene) =>
+    page.evaluate((scene) => {
+      const out = [];
+      const walk = (o) => {
+        if (o.type === 'Text') out.push(o.text);
+        if (o.list) o.list.forEach(walk);
+      };
+      window.__sf.scene.getScene(scene).children.list.forEach(walk);
+      return out;
+    }, scene);
+
+  // 1. WebView 的 localStorage 被清掉了（iOS 空間不足時會這樣），原生儲存裡還有：開機時搬回來，而且是在遊戲讀存檔之前
+  const save1 = JSON.stringify({ lang: 'en', sfx: 0, music: 0, fast: true, stars: { m1: 3 }, tips: ALL_TIPS });
+  const save2 = JSON.stringify({ stars: { m1: 2, m2: 3 }, tips: ALL_TIPS, upgrades: {} });
+  let { ctx, page } = await openApp({ starfall_save_v1: save1, starfall_save_v1_2: save2, starfall_slot: '2', starfall_errors_v1: 'SEED', other_app_key: 'x' }, {});
+  let { button, press } = ui(page);
+  let l = await local(page, ['starfall_save_v1', 'starfall_save_v1_2', 'starfall_slot', 'starfall_errors_v1', 'other_app_key']);
+  ok(l.starfall_save_v1_2 === save2 && l.starfall_slot === '2' && JSON.parse(l.starfall_save_v1 ?? '{}').stars?.m1 === 3, '原生儲存裡的存檔、目前用的存檔欄位都搬回 localStorage 了', l);
+  ok(l.starfall_errors_v1 !== 'SEED' && l.other_app_key === null, '不是存檔的東西（錯誤紀錄、別的名字）不搬', l);
+  ok(!!(await button('SfTitle', 'Settings')) && !(await button('SfTitle', '設定')), '搬回來的時間在遊戲讀設定之前：介面是存檔裡的英文');
+  const regs = await page.evaluate(async () => ('serviceWorker' in navigator ? (await navigator.serviceWorker.getRegistrations()).length : 0));
+  ok(regs === 0, 'App 版不註冊離線快取（檔案本來就在手機裡）', { regs });
+  await page.screenshot({ path: path.join(OUT, 'app-title.png') });
+
+  // 2. 返回鍵：標題畫面沒有上一頁，把 App 縮到背景
+  await back(page);
+  let n = await native(page);
+  ok(n.minimized === 1 && (await isActive(page, 'SfTitle')), '標題畫面按返回鍵：App 縮到背景，畫面不變', { minimized: n.minimized });
+
+  // 3. 設定頁：沒有全螢幕的開關、沒有雲端登入；改設定會同步寫一份到原生儲存；返回鍵關掉這一頁
+  await press('SfTitle', 'Settings');
+  ok(await isActive(page, 'SfSettings'), '設定頁開了');
+  await page.waitForTimeout(400);
+  let t = await texts(page, 'SfSettings');
+  ok(!t.some((s) => s.includes('Fullscreen')) && !t.some((s) => s.includes('Google')), 'App 版的設定頁沒有全螢幕開關和 Google 登入', t.filter((s) => /Fullscreen|Google/.test(s)));
+  await page.screenshot({ path: path.join(OUT, 'app-settings.png') });
+  await press('SfSettings', 'English');
+  await page.waitForTimeout(600);
+  n = await native(page);
+  ok(JSON.parse(n.store.starfall_save_v1).lang === 'zh' && n.calls.includes('Preferences.set'), '在設定頁換了語言：新的設定也寫進原生儲存', { lang: JSON.parse(n.store.starfall_save_v1).lang });
+  ok(n.store.starfall_errors_v1 === 'SEED', '錯誤紀錄不寫進原生儲存（原本那一筆沒被動到）');
+  await back(page);
+  n = await native(page);
+  ok(!(await isActive(page, 'SfSettings')) && (await isActive(page, 'SfTitle')) && n.minimized === 1, '設定頁按返回鍵：關掉這一頁回標題，App 沒有縮到背景', { minimized: n.minimized });
+
+  // 4. 戰鬥：劇情對話中按返回鍵不反應（不會因為誤觸跳過劇情）；戰場上按返回鍵開選單，再按一次關掉
+  await page.evaluate(() => {
+    const g = window.__sf;
+    for (const k of ['SfTitle', 'SfDialogue', 'SfHud']) g.scene.stop(k);
+    g.scene.start('SfBattle', { missionId: 'm1' });
+  });
+  await page.waitForFunction(() => window.__sf.scene.isActive('SfDialogue'), null, { timeout: 60000 });
+  await page.waitForTimeout(600);
+  await back(page);
+  let d = await page.evaluate(() => ({ on: window.__sf.scene.isActive('SfDialogue'), i: window.__sf.scene.getScene('SfDialogue').i }));
+  ok(d.on && d.i === 0, '劇情對話中按返回鍵：對話還在、停在同一句', d);
+  await page.evaluate(() => window.__sf.scene.getScene('SfDialogue').finish());
+  await page.waitForFunction(() => !window.__sf.scene.isActive('SfDialogue') && window.__sf.scene.isActive('SfHud'), null, { timeout: 30000 });
+  await idle(page);
+  await page.waitForTimeout(600);
+  const menu = () => page.evaluate(() => !!window.__sf.scene.getScene('SfHud').menuOpen);
+  await back(page);
+  ok(await menu(), '戰場上按返回鍵：打開選單');
+  await page.screenshot({ path: path.join(OUT, 'app-battle-menu.png') });
+  await back(page);
+  ok(!(await menu()) && (await isActive(page, 'SfBattle')), '選單開著再按一次：關掉選單，回到戰場');
+
+  // 5. 說明頁：開的是公開網站上的那一份（App 裡自己的頁面沒有網址列和返回鍵，開了關不掉）
+  await page.evaluate(() => {
+    const g = window.__sf;
+    for (const k of ['SfBattle', 'SfDialogue', 'SfHud']) g.scene.stop(k);
+    g.scene.start('SfTitle');
+  });
+  await page.waitForFunction(() => window.__sf.scene.isActive('SfTitle'), null, { timeout: 30000 });
+  await page.waitForTimeout(600);
+  await press('SfTitle', '設定');
+  await page.waitForTimeout(400);
+  await press('SfSettings', '製作名單');
+  await page.waitForFunction(() => window.__sf.scene.isActive('SfCredits'), null, { timeout: 15000 }).catch(() => undefined);
+  await page.waitForTimeout(400);
+  await press('SfCredits', '授權全文');
+  const opened = await page.evaluate(() => window.__opened.slice());
+  ok(opened.length === 1 && opened[0] === 'https://chiangclawd.github.io/web-srpg/legal/starfall-licenses.html', '「授權全文」開的是公開網站的網址', opened);
+  await back(page);
+  ok(!(await isActive(page, 'SfCredits')) && (await isActive(page, 'SfSettings')), '製作名單按返回鍵：回到設定頁');
+  await ctx.close();
+
+  // 6. 反過來：localStorage 裡有存檔、原生儲存是空的（第一次裝有這個功能的版本）：開機時補一份過去，不覆蓋本來的
+  const mine = JSON.stringify({ lang: 'zh', sfx: 0, music: 0, fast: true, stars: { m1: 3, m2: 1 }, tips: ALL_TIPS });
+  ({ ctx, page } = await openApp({}, { starfall_save_v1: mine, starfall_errors_v1: '[]' }));
+  ({ button, press } = ui(page));
+  await page.waitForTimeout(400);
+  n = await native(page);
+  l = await local(page, ['starfall_save_v1']);
+  ok(n.store.starfall_save_v1 === mine && l.starfall_save_v1 === mine, '原生儲存是空的：把 localStorage 裡的存檔補一份過去，本來的不動', { native: Object.keys(n.store) });
+  ok(!('starfall_errors_v1' in n.store), '錯誤紀錄不補過去', Object.keys(n.store));
+  ok(!!(await button('SfTitle', '設定')), '遊戲照 localStorage 裡的設定開起來（中文）');
+  await ctx.close();
+}
+
 (async () => {
-  const sections = { click: clickThrough, hangar: hangarCheck, big: bigMapCheck, pick: pickCheck, codex: codexCheck, challenge: challengeCheck, offline: offlineCheck, report: reportCheck, faces: facesCheck, video: videoCheck, privacy: privacyCheck, cg: cgCheck, dlc: dlcCheck };
+  const sections = { click: clickThrough, hangar: hangarCheck, big: bigMapCheck, pick: pickCheck, codex: codexCheck, challenge: challengeCheck, offline: offlineCheck, report: reportCheck, faces: facesCheck, video: videoCheck, privacy: privacyCheck, cg: cgCheck, dlc: dlcCheck, app: appCheck };
   for (const m of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10', 'm11', 'm12']) sections[m] = (browser) => autoPlay(browser, m);
   const all = Object.keys(sections);
   const parted = Object.values(PARTS).flat();

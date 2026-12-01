@@ -1,7 +1,7 @@
 # 《王國防線》上架準備清單
 
 方向沿用 `COMMERCIALIZATION.md` 的決定：做到商業品質，**免費上架、不放廣告、不做內購、不收集資料**。
-App 版用 Capacitor 把網頁版包成 iOS / Android App（`capacitor.config.json`、`android/`）。
+App 版用 Capacitor 把網頁版包成 iOS / Android App（`capacitor.config.ts`、`android/`；同一個設定檔裡還有《星墜殘響》的 App，用環境變數 `CAP_APP=starfall` 切換，沒設就是塔防）。
 
 ## 已完成
 

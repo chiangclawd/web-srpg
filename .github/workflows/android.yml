@@ -8,7 +8,7 @@ on:
   pull_request:
     paths:
       - 'android/**'
-      - 'capacitor.config.json'
+      - 'capacitor.config.ts'
       - 'package.json'
       - 'package-lock.json'
       - 'scripts/app-dist.mjs'

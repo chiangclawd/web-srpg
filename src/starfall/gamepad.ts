@@ -80,6 +80,13 @@ function send(type: 'keydown' | 'keyup', k: KeyDef, repeat = false): void {
   window.dispatchEvent(ev);
 }
 
+/** 按一下 Esc（按下再放開）。App 版 Android 的返回鍵用：選單、戰場本來就會處理 Esc，返回鍵做同一件事 */
+export function tapEscape(): void {
+  const k = BUTTONS[1].k;
+  send('keydown', k);
+  send('keyup', k);
+}
+
 function track(id: string, down: boolean, k: KeyDef, hold: boolean, now: number): void {
   const next = held.get(id);
   if (down && next === undefined) {

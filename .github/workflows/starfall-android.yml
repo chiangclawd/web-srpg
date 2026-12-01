@@ -1,0 +1,126 @@
+name: Starfall Android APK
+
+# 《星墜殘響》的 Android 測試版：用 Capacitor 把網頁版包成 App（原生專案在 android-starfall/）。
+# main 上這個遊戲有變動就重建，放到 Releases 的「starfall-android-test」給人下載安裝。
+# 塔防《王國防線》的是另一個流程（android.yml），兩個 App 互不影響。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/starfall/**'
+      - 'public/assets/starfall/**'
+      - 'starfall.html'
+      - 'android-starfall/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/starfall-app-dist.mjs'
+      - 'scripts/starfall-offline.mjs'
+      - 'vite.config.ts'
+      - '.github/workflows/starfall-android.yml'
+  pull_request:
+    paths:
+      - 'android-starfall/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/starfall-app-dist.mjs'
+      - 'src/starfall/native.ts'
+      - 'vite.config.ts'
+      - '.github/workflows/starfall-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: starfall-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      # capacitor.config.ts 看這個決定是哪一個 App
+      CAP_APP: starfall
+      # 有設定 Google Play 上傳金鑰（GitHub Secrets）才建 AAB；沒設定就只建測試版 APK
+      HAS_UPLOAD_KEY: ${{ secrets.SF_UPLOAD_KEYSTORE_B64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web app
+        run: npm run build:starfall-app
+
+      - name: Copy into the Android project
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: android-starfall
+        run: |
+          export APP_VERSION_CODE=${{ github.run_number }}
+          export APP_VERSION_NAME="$(node -p "require('../package.json').version")-${{ github.run_number }}"
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../StarfallEcho.apk
+          ls -l ../StarfallEcho.apk
+
+      # 上架 Google Play 用的 AAB：用自己保管的上傳金鑰簽名（不是版本庫裡的測試金鑰），
+      # 放在這次執行的 Artifacts（不公開發佈）。
+      - name: Build Play bundle (AAB)
+        if: github.event_name != 'pull_request' && env.HAS_UPLOAD_KEY == 'true'
+        working-directory: android-starfall
+        env:
+          SF_UPLOAD_KEYSTORE_B64: ${{ secrets.SF_UPLOAD_KEYSTORE_B64 }}
+          SF_KEYSTORE_PASSWORD: ${{ secrets.SF_KEYSTORE_PASSWORD }}
+          SF_KEY_ALIAS: ${{ secrets.SF_KEY_ALIAS }}
+          SF_KEY_PASSWORD: ${{ secrets.SF_KEY_PASSWORD }}
+        run: |
+          echo "$SF_UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          export SF_KEYSTORE="$RUNNER_TEMP/upload.keystore"
+          export APP_VERSION_CODE=${{ github.run_number }}
+          export APP_VERSION_NAME="$(node -p "require('../package.json').version")-${{ github.run_number }}"
+          ./gradlew bundleRelease --no-daemon --stacktrace
+          cp app/build/outputs/bundle/release/app-release.aab ../StarfallEcho.aab
+          rm -f "$RUNNER_TEMP/upload.keystore"
+
+      - name: Upload Play bundle
+        if: github.event_name != 'pull_request' && env.HAS_UPLOAD_KEY == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: StarfallEcho-play-aab
+          path: StarfallEcho.aab
+          retention-days: 30
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: StarfallEcho-android
+          path: StarfallEcho.apk
+          retention-days: 14
+
+      - name: Publish test build
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete starfall-android-test --cleanup-tag --yes || true
+          gh release create starfall-android-test StarfallEcho.apk \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "星墜殘響 Android 測試版" \
+            --notes "Android 手機下載 StarfallEcho.apk 後點開安裝（第一次要允許「安裝未知來源的應用程式」）。新版可以直接覆蓋安裝，存檔會保留。這一版沒有雲端同步，存檔可以用遊戲裡的匯出、匯入搬到別台裝置。版本：${GITHUB_SHA::7}"

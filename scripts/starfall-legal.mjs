@@ -25,6 +25,8 @@ export const PACKAGES = [
     notice: 'Copyright Google LLC',
     text: 'scripts/legal/apache-2.0.txt',
   },
+  // App 版才會載入（存檔另存一份到原生儲存、Android 的返回鍵，見 src/starfall/native.ts）
+  { title: 'Capacitor', names: ['@capacitor/core', '@capacitor/app', '@capacitor/preferences'], license: 'MIT', url: 'https://capacitorjs.com', text: 'node_modules/@capacitor/core/LICENSE' },
   { title: 'idb', names: ['idb'], license: 'ISC', url: 'https://github.com/jakearchibald/idb', text: 'node_modules/idb/LICENSE' },
   { title: 'tslib', names: ['tslib'], license: '0BSD', url: 'https://github.com/microsoft/tslib', text: 'node_modules/tslib/LICENSE.txt' },
 ];

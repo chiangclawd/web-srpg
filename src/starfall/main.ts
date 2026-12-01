@@ -1,3 +1,4 @@
+// 遊戲本體。進入點是 boot.ts：App 版要先把存檔搬回來才能載入這裡（原因寫在那邊）。
 import Phaser from 'phaser';
 import { RS, VIEW_H, computeViewW, isTouchDevice, refreshTextScale } from './config';
 import { T } from './i18n';
@@ -17,7 +18,8 @@ import { PrivacyScene } from './scenes/PrivacyScene';
 import type { HudScene as Hud } from './scenes/HudScene';
 import type { DialogueScene as Dialogue } from './scenes/DialogueScene';
 import { initCloud, onCloudChanged } from './cloud/sync';
-import { initGamepad, onHintMode } from './gamepad';
+import { initGamepad, onHintMode, tapEscape } from './gamepad';
+import { initBackButton } from './native';
 import { initOffline } from './offline';
 import { initReport } from './report-env';
 
@@ -69,6 +71,9 @@ window.addEventListener('resize', () => {
     }
   }, 200);
 });
+
+// App 版 Android 的返回鍵：跟 Esc 同一件事；在標題畫面就把 App 縮到背景
+void initBackButton(game, tapEscape);
 
 // 手把：按鈕翻成鍵盤事件。從鍵盤換成手把（或換回來）時，按鈕角落的提示字跟著換
 initGamepad(game);

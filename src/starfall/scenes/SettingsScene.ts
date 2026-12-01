@@ -9,6 +9,7 @@ import type { StrKey } from '../i18n';
 import { persist, save } from '../save';
 import { Button, KeyNav, Slider, drawPanel, showKeyHints } from '../view/ui';
 import { hintMode } from '../gamepad';
+import { isNativeApp } from '../native';
 import { cloudAvailable, cloudSignIn, cloudSignOut, cloudState, onCloud, prepareCloud, syncNow } from '../cloud/sync';
 
 export interface SettingsData {
@@ -42,7 +43,8 @@ export class SettingsScene extends Phaser.Scene {
     const w = viewW(this);
     const sv = save();
     const keys = showKeyHints();
-    const full = this.scale.fullscreen.available;
+    // App 版本來就是全螢幕，不放這個開關
+    const full = this.scale.fullscreen.available && !isNativeApp();
     const keysH = keys ? 104 : 0;
     const cloud = cloudAvailable();
     const cloudH = cloud ? 62 : 0;

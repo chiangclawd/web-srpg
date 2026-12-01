@@ -4,6 +4,7 @@
 import type { Loadout } from './data/upgrades';
 import { SLOTS, cleanProgress, progressKey } from './cloud/merge';
 import type { Progress, SlotId } from './cloud/merge';
+import { setItem } from './store';
 
 export const SAVE_KEY = 'starfall_save_v1';
 /** 現在用的是第幾個存檔 */
@@ -60,7 +61,7 @@ function read(key: string): Record<string, unknown> {
 
 function write(key: string, value: unknown): void {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    setItem(key, JSON.stringify(value));
   } catch {
     // 無痕模式之類寫不進去：這次遊玩照常，只是不會留下紀錄
   }
@@ -129,7 +130,7 @@ export function setActiveSlot(n: SlotId): void {
   const p = slotProgress(n);
   slot = n;
   try {
-    localStorage.setItem(SLOT_KEY, String(n));
+    setItem(SLOT_KEY, String(n));
   } catch {
     // 記不住：下次開遊戲會回到存檔 1
   }
