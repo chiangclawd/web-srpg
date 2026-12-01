@@ -134,9 +134,10 @@ def _outline_material():
     return m
 
 
-def toon(meshes, outline=0.012, shade=(0.34, 0.40, 0.58), mid=(0.74, 0.78, 0.88), glow=None):
+def toon(meshes, outline=0.012, shade=(0.34, 0.40, 0.58), mid=(0.74, 0.78, 0.88), glow=None, glow_from='cyan', glow_color=None):
     """貼圖顏色乘上三階的明暗，外面包一圈描邊。跟戰場上的機體是同一種畫法。
     glow=(threshold, strength)：貼圖裡偏青色的地方自己發光（艾可的眼睛、機體的燈）。
+    glow_from='red' 改挑偏紅的地方（機群的紅眼）；glow_color 是發光的顏色（沒給就用貼圖原本的顏色，給了可以把紅眼換成藍眼）。
     回傳 {'glow': [...], 'dim': [...]}：兩種數值節點，可以打關鍵格（發光的強度、整體的亮度）"""
     glows, dims = [], []
     for m in {s.material for o in meshes for s in o.material_slots if s.material}:
@@ -180,8 +181,9 @@ def toon(meshes, outline=0.012, shade=(0.34, 0.40, 0.58), mid=(0.74, 0.78, 0.88)
             nt.links.new(tex.outputs['Color'], sep.inputs[0])
             sub = nt.nodes.new('ShaderNodeMath')
             sub.operation = 'SUBTRACT'
-            nt.links.new(sep.outputs[2], sub.inputs[0])
-            nt.links.new(sep.outputs[0], sub.inputs[1])
+            hot, cold = (0, 2) if glow_from == 'red' else (2, 0)
+            nt.links.new(sep.outputs[hot], sub.inputs[0])
+            nt.links.new(sep.outputs[cold], sub.inputs[1])
             mr = nt.nodes.new('ShaderNodeMapRange')
             mr.inputs['From Min'].default_value = glow[0]
             mr.inputs['From Max'].default_value = glow[0] + 0.2
@@ -191,7 +193,13 @@ def toon(meshes, outline=0.012, shade=(0.34, 0.40, 0.58), mid=(0.74, 0.78, 0.88)
             val.outputs[0].default_value = glow[1]
             bright = nt.nodes.new('ShaderNodeVectorMath')
             bright.operation = 'SCALE'
-            nt.links.new(tex.outputs['Color'], bright.inputs[0])
+            if glow_color:
+                tint = nt.nodes.new('ShaderNodeRGB')
+                tint.name = 'glow_color'
+                tint.outputs[0].default_value = (*glow_color, 1)
+                nt.links.new(tint.outputs[0], bright.inputs[0])
+            else:
+                nt.links.new(tex.outputs['Color'], bright.inputs[0])
             nt.links.new(val.outputs[0], bright.inputs['Scale'])
             mask = nt.nodes.new('ShaderNodeClamp')
             nt.links.new(mr.outputs['Result'], mask.inputs['Value'])
@@ -272,7 +280,7 @@ class Shot:
 class Actor:
     """一台在某個鏡頭裡的機體"""
 
-    def __init__(self, shot, glb, scale=SCALE, outline=0.012, glow=None):
+    def __init__(self, shot, glb, scale=SCALE, outline=0.012, glow=None, **look):
         self.shot = shot
         new = import_glb(glb, shot.col)
         self.arm = next((o for o in new if o.type == 'ARMATURE'), None)
@@ -288,7 +296,7 @@ class Actor:
             ad.action = None
             for t in list(ad.nla_tracks):
                 ad.nla_tracks.remove(t)
-        fx = toon(self.meshes, outline=outline, glow=glow)
+        fx = toon(self.meshes, outline=outline, glow=glow, **look)
         self.glow, self.dim = fx['glow'], fx['dim']
 
     def place(self, loc, facing, frame=None):
@@ -331,7 +339,7 @@ class Actor:
         return Vector(loc) + d * v * (end - start) / FPS
 
 
-def prop(shot_or_col, glb, loc=(0, 0, 0), rot=(0, 0, 0), size=None, scale=1.0, outline=0.0, glow=None, shade=(0.30, 0.36, 0.55)):
+def prop(shot_or_col, glb, loc=(0, 0, 0), rot=(0, 0, 0), size=None, scale=1.0, outline=0.0, glow=None, shade=(0.30, 0.36, 0.55), **look):
     """場景物件。size 是最長邊要多長（公尺）；回傳包著它的空物件，原點在模型底部的中心"""
     col = shot_or_col.col if isinstance(shot_or_col, Shot) else shot_or_col
     new = import_glb(glb, col)
@@ -357,8 +365,13 @@ def prop(shot_or_col, glb, loc=(0, 0, 0), rot=(0, 0, 0), size=None, scale=1.0, o
     holder.location = loc
     holder.rotation_euler = rot
     holder['size'] = tuple((hi - lo) * k)
-    toon(meshes, outline=outline, glow=glow, shade=shade)
+    fx = toon(meshes, outline=outline, glow=glow, shade=shade, **look)
+    PROP_FX[holder.name] = fx
     return holder
+
+
+# 場景物件的發光和亮度節點（prop 回傳的是空物件，節點記在這裡：PROP_FX[holder.name]['glow'] / ['dim']）
+PROP_FX = {}
 
 
 def reach(actor, side, target, f0, f1, pole=(0, 0, -1)):
@@ -528,7 +541,7 @@ def planet(col, direction=(0.55, 0.75, 0.36), dist=6000, radius=1500, sun=(-0.6,
     return ball
 
 
-def snowfield(col, size=900, cuts=260, stage=((0, 0),), flat=14, rough=1.6, seed=3):
+def snowfield(col, size=900, cuts=260, stage=((0, 0),), flat=14, rough=1.6, seed=3, tones=((0.05, 0.09, 0.19), (0.17, 0.27, 0.47), (0.46, 0.58, 0.78)), haze=(0.05, 0.10, 0.20)):
     """雪地：一大片有起伏的地面，演員站的地方（stage 的那些點附近）壓平，腳才不會陷進去或懸空"""
     bpy.ops.mesh.primitive_grid_add(x_subdivisions=cuts, y_subdivisions=cuts, size=size)
     g = bpy.context.object
@@ -559,10 +572,10 @@ def snowfield(col, size=900, cuts=260, stage=((0, 0),), flat=14, rough=1.6, seed
     lum = nt.nodes.new('ShaderNodeRGBToBW')
     ramp = nt.nodes.new('ShaderNodeValToRGB')
     els = ramp.color_ramp.elements
-    els[0].position, els[0].color = 0.0, (0.05, 0.09, 0.19, 1)
-    els[1].position, els[1].color = 0.22, (0.17, 0.27, 0.47, 1)
+    els[0].position, els[0].color = 0.0, (*tones[0], 1)
+    els[1].position, els[1].color = 0.22, (*tones[1], 1)
     e3 = els.new(0.6)
-    e3.color = (0.46, 0.58, 0.78, 1)
+    e3.color = (*tones[2], 1)
     nt.links.new(dif.outputs[0], s2r.inputs[0])
     nt.links.new(s2r.outputs['Color'], lum.inputs[0])
     nt.links.new(lum.outputs[0], ramp.inputs['Fac'])
@@ -580,7 +593,7 @@ def snowfield(col, size=900, cuts=260, stage=((0, 0),), flat=14, rough=1.6, seed
     fade.data_type = 'RGBA'
     nt.links.new(far.outputs['Result'], fade.inputs[0])
     nt.links.new(lit, fade.inputs[6])
-    fade.inputs[7].default_value = (0.05, 0.10, 0.20, 1)
+    fade.inputs[7].default_value = (*haze, 1)
     em = nt.nodes.new('ShaderNodeEmission')
     nt.links.new(fade.outputs[2], em.inputs['Color'])
     nt.links.new(em.outputs[0], nt.nodes.new('ShaderNodeOutputMaterial').inputs['Surface'])

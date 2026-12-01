@@ -19,6 +19,11 @@ found = lib.clips(anim)
 new = lib.import_glb(rig)
 arm = next(o for o in new if o.type == 'ARMATURE')
 ad = arm.animation_data or arm.animation_data_create()
+# 人形的骨架量臀部；四足的骨架沒有叫 Hips 的骨頭，量最上層的那一根
+ROOT = 'Hips' if 'Hips' in arm.pose.bones else next(b.name for b in arm.pose.bones if b.parent is None)
+# 綁好骨架的檔案自己帶的動作（走路、跑步）也一起看
+for a in bpy.data.actions:
+    found.setdefault(a.name, a)
 for t in list(ad.nla_tracks):
     ad.nla_tracks.remove(t)
 
@@ -44,17 +49,17 @@ for name, act in found.items():
     a0, a1 = act.frame_range
     scene.frame_set(int(a0))
     bpy.context.view_layer.update()
-    h0 = arm.matrix_world @ arm.pose.bones['Hips'].head
+    h0 = arm.matrix_world @ arm.pose.bones[ROOT].head
     scene.frame_set(int(a1))
     bpy.context.view_layer.update()
-    h1 = arm.matrix_world @ arm.pose.bones['Hips'].head
+    h1 = arm.matrix_world @ arm.pose.bones[ROOT].head
     print('CLIP %s frames %.0f seconds %.1f hips_move (%.2f, %.2f, %.2f)' % (name, a1 - a0, (a1 - a0) / lib.FPS, h1.x - h0.x, h1.y - h0.y, h1.z - h0.z))
     safe = ''.join(c if c.isalnum() else '_' for c in name)
     for i in range(per):
         f = a0 + (a1 - a0) * i / (per - 1)
         scene.frame_set(int(round(f)))
         bpy.context.view_layer.update()
-        hips = arm.matrix_world @ arm.pose.bones['Hips'].head
+        hips = arm.matrix_world @ arm.pose.bones[ROOT].head
         cam.location = Vector((hips.x + 2.6, hips.y - 3.4, 1.5))
         cam.rotation_euler = (Vector((hips.x, hips.y, 0.9)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
         scene.render.filepath = '%s/%s_%d.png' % (out, safe, i)

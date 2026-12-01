@@ -10,8 +10,21 @@ import type { Line } from '../data/story';
 import { save } from '../save';
 import { Button, drawPanel } from '../view/ui';
 
-/** 影片等多久還沒開始播就放棄（檔案抓不到、瀏覽器不支援這種影片） */
+/** 影片等多久（真實時間，毫秒）還沒開始播就放棄 */
 const VIDEO_WAIT = 4000;
+
+let h264: boolean | null = null;
+/**
+ * 這個瀏覽器播不播得了我們的影片（H.264 的 MP4）。要先問：播不了的時候 Phaser 不會載入、也不會發任何事件，
+ * 影片物件就一直空在那裡。問一次記起來。
+ */
+function canPlayVideo(): boolean {
+  if (h264 === null) {
+    const v = document.createElement('video');
+    h264 = typeof v.canPlayType === 'function' && v.canPlayType('video/mp4; codecs="avc1.640028"') !== '';
+  }
+  return h264;
+}
 
 export class DialogueScene extends Phaser.Scene {
   private lines: Line[] = [];
@@ -38,7 +51,8 @@ export class DialogueScene extends Phaser.Scene {
   /** 重排（視窗比例變了）的時候正在畫面上的那一段：不重播，留底下的插圖 */
   private videoSeen = '';
   private videoSound: (() => void) | null = null;
-  private videoWatch: Phaser.Time.TimerEvent | null = null;
+  /** 取消「等太久就放棄」的計時 */
+  private videoWatch: (() => void) | null = null;
   /** 這一句的對話框是不是縮成字幕的樣子（過場動畫在播）。瀏覽器檢查會看 */
   strip = false;
   /** 對話框現在的左上角和大小（layout 算的） */
@@ -233,14 +247,14 @@ export class DialogueScene extends Phaser.Scene {
   /**
    * 過場動畫：照劇本這一句該有的那一段播、換掉或收掉（videoAt）。鋪在插圖上面，播完停在最後一格。
    * 影片沒有聲音軌（手機才肯不經點擊就播），聲音是另一個檔，走音效的音量。
-   * 幾秒內沒有開始播就放棄：這一段不再試，畫面就是底下的插圖。
+   * 瀏覽器不支援這種影片就不播；四秒內沒有開始播也放棄。放棄的那一段不再試，畫面就是底下的插圖。
    */
   private syncVideo(): void {
     const want = save().cutscenes ? videoAt(this.lines, this.i) : '';
     if (want === this.videoKey) return;
     this.dropVideo();
     this.videoKey = want;
-    if (!want || want === this.videoSeen) return;
+    if (!want || want === this.videoSeen || !canPlayVideo()) return;
     const v = this.add.video(this.w / 2, VIEW_H / 2).setDepth(0.6).setAlpha(0);
     this.video = v;
     const fail = (): void => {
@@ -270,13 +284,15 @@ export class DialogueScene extends Phaser.Scene {
     v.once(Phaser.GameObjects.Events.VIDEO_PLAYING, begin);
     v.loadURL(videoUrl(want), true);
     v.play(false);
-    this.videoWatch = this.time.delayedCall(VIDEO_WAIT, () => {
+    // 用真實時間算，不用場景的時鐘：畫面更新慢的機器上遊戲時鐘跟著變慢，四秒會拖成幾十秒
+    const timer = window.setTimeout(() => {
       if (!started) fail();
-    });
+    }, VIDEO_WAIT);
+    this.videoWatch = () => window.clearTimeout(timer);
   }
 
   private dropVideo(): void {
-    this.videoWatch?.remove();
+    this.videoWatch?.();
     this.videoWatch = null;
     this.videoSound?.();
     this.videoSound = null;

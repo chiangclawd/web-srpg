@@ -14,7 +14,8 @@
 //      別的裝置刪掉之後這台不會再傳上去（雲端用假的）
 //  11. 劇情插圖：用到才載入，只在劇本標的那幾句出現，收掉之後立繪回來；按「跳過」只在結局圖停
 //  12. 過場動畫：第一關開場的兩段影片照劇本播、收掉；設定關掉或影片抓不到時退回插圖，對話照常。
-//      Playwright 自帶的 Chromium 播不了 H.264（CI 就是），那裡只檢查退回插圖的那一半；用系統的 Chrome 跑才會檢查播放
+//      Playwright 自帶的 Chromium 播不了 H.264（CI 就是），那裡只檢查退回插圖的那一半；用系統的 Chrome 跑才會檢查播放。
+//      在自己的電腦上要走 CI 的那一半：NO_H264=1 ONLY=video
 //  13. 外傳（收費 DLC）：公開的建置看不到；帶 DLC 的建置（EXPECT_DLC=1）外傳的分頁、第一關、過關後的紀錄都對
 //  14. 每個任務各用自動對戰打完一次（我方也交給 AI），確認演出、敵方回合、結算都沒有程式錯誤；
 //      順便確認每一關播的是那一章的戰鬥曲，有首領的關卡打起來之後換成首領曲
@@ -1800,8 +1801,10 @@ async function videoCheck(browser) {
       .then(() => true, () => false);
   const dropped = (page) => page.waitForFunction(() => !window.__sf.scene.getScene('SfDialogue').video, null, { timeout: 20000 }).then(() => true, () => false);
 
+  // NO_H264=1：讓頁面以為這個瀏覽器播不了 H.264，在自己的電腦上也走得到 CI 走的那一半
+  const extra = process.env.NO_H264 ? { init: () => { HTMLVideoElement.prototype.canPlayType = () => ''; } } : {};
   // 1. 照劇本播：第一句是影片，第二句收掉；撬開維修艙那一句是影片蓋在插圖上，停在最後一格到艾可說完第一句
-  let { ctx, page } = await open(browser, view, { stars: ALL_STARS, tips: ALL_TIPS });
+  let { ctx, page } = await open(browser, view, { stars: ALL_STARS, tips: ALL_TIPS }, extra);
   const h264 = await page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"') !== '');
   console.log(`     這個瀏覽器${h264 ? '播得了' : '播不了'} H.264`);
   await start(page, 'm1');
@@ -1844,7 +1847,7 @@ async function videoCheck(browser) {
   await ctx.close();
 
   // 2. 設定裡關掉過場動畫：不放影片，那一句照舊是插圖
-  ({ ctx, page } = await open(browser, view, { stars: ALL_STARS, tips: ALL_TIPS, cutscenes: false }));
+  ({ ctx, page } = await open(browser, view, { stars: ALL_STARS, tips: ALL_TIPS, cutscenes: false }, extra));
   await start(page, 'm1');
   l = await state(page);
   ok(l.i === 0 && !l.on && l.want === '', '設定關掉：第一句不放影片', l);
@@ -1855,7 +1858,7 @@ async function videoCheck(browser) {
   await ctx.close();
 
   // 3. 影片抓不到（檔案沒了、網路斷了）：放棄影片，畫面退回插圖，對話照常
-  ({ ctx, page } = await open(browser, view, { stars: ALL_STARS, tips: ALL_TIPS }));
+  ({ ctx, page } = await open(browser, view, { stars: ALL_STARS, tips: ALL_TIPS }, extra));
   await page.route('**/assets/starfall/video/*.mp4', (r) => r.abort());
   await start(page, 'm1');
   ok(await dropped(page), '影片抓不到：第一段放棄了');
