@@ -8,6 +8,7 @@ import type { StrKey } from '../i18n';
 import { persist, save } from '../save';
 import { featById } from '../data/achievements';
 import { missionById } from '../data/missions';
+import { isSideChapter } from '../dlc';
 import { SPEAKERS } from '../data/story';
 import type { Speaker } from '../data/story';
 import type { Mod, Side, Unit } from '../sim/types';
@@ -245,7 +246,9 @@ export class HudScene extends Phaser.Scene {
   private failText(): string {
     const m = this.battle.mission;
     const guard = (m.protectLose ?? 1) > 1 ? undefined : (m.protect ?? []).map((t) => this.battle.battle.byTag(t)).find((x) => x);
-    return guard ? T('failProtect', L(guard.def.name)) : T('failLeader');
+    const lead = this.battle.battle.leader();
+    const name = lead ? L(lead.def.name) : '';
+    return guard ? T('failProtect', L(guard.def.name), name) : T('failLeader', name);
   }
 
   /** 左下：選取中單位的資訊卡 */
@@ -264,7 +267,7 @@ export class HudScene extends Phaser.Scene {
     this.bl.add([g, block]);
     const d = u.def;
     let x = 14;
-    const pt = d.pilot ? SPEAKERS[d.pilot as Speaker]?.portrait : undefined;
+    const pt = u.pilot ? SPEAKERS[u.pilot as Speaker]?.portrait : undefined;
     if (compact) {
       // 精簡版面：不放立繪和機體圖，整張卡片都留給字
     } else if (pt && !enemy) {
@@ -457,7 +460,7 @@ export class HudScene extends Phaser.Scene {
       box.add(line);
       this.tweens.add({ targets: line, x: line.x - side * Phaser.Math.Between(260, 520), duration: 900 * fast });
     }
-    const pilot = u.def.pilot ? SPEAKERS[u.def.pilot as Speaker] : undefined;
+    const pilot = u.pilot ? SPEAKERS[u.pilot as Speaker] : undefined;
     const slide: { o: Phaser.GameObjects.Image | Phaser.GameObjects.Text; x: number; from: number }[] = [];
     let mask: Phaser.GameObjects.Graphics | null = null;
     if (pilot?.portrait) {
@@ -670,7 +673,8 @@ export class HudScene extends Phaser.Scene {
       t.setAlpha(0);
       ic.setAlpha(0);
       this.tweens.add({ targets: [t, ic], alpha: 1, duration: 300, delay: 900, onStart: () => sfx('select') });
-    } else {
+    } else if (!isSideChapter(bs.mission.chapter)) {
+      // 外傳的星不換零件，這一行就不用出現
       box.add(fitText(addText(this, 0, py, T('partsNone'), { size: 15, raw: true, strokeW: 0, color: COL.dim, bold: false }).setOrigin(0.5), W - 40));
     }
     // 挑戰模式：這一關的徽章（第一次拿到的時候彈一下）
@@ -693,7 +697,7 @@ export class HudScene extends Phaser.Scene {
     // 主線最後一關（下一關是後日談）和全部的最後一關，多一行完結的話
     const storyEnd = !!next && (bs.mission.chapter ?? 1) === 3 && (missionById(next).chapter ?? 1) > 3;
     // 挑戰模式是重打，不再說一次完結
-    const endNote = b.hard ? '' : storyEnd ? T('chapterEnd') : next ? '' : T('epilogueEnd');
+    const endNote = b.hard ? '' : storyEnd ? T('chapterEnd') : next ? '' : isSideChapter(bs.mission.chapter) ? T('sideEnd') : T('epilogueEnd');
     if (endNote) box.add(fitText(addText(this, 0, by - 50, endNote, { size: 15, raw: true, strokeW: 0, color: COL.cyan }).setOrigin(0.5), W - 40));
     if (next) {
       this.modalFirst = new Button(this, -188, by, 180, 56, T('next'), () => bs.leave('next'), { primary: true, color: 0x6dff9a });

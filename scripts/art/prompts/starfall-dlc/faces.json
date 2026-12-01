@@ -1,0 +1,32 @@
+{
+  "okoro": {
+    "face": [0.34, 0.15, 0.84, 0.55],
+    "faces": {
+      "stern": "He is giving an order he will not take back: brows low and heavy, eyes hard and level, mouth a flat closed line under the moustache, jaw set. No amusement at all.",
+      "smile": "A rare, warm, quiet smile: the corners of the mouth lifted under the moustache, cheeks slightly raised, eyes soft and creased at the corners, brows relaxed."
+    }
+  },
+  "dietz": {
+    "face": [0.33, 0.22, 0.8, 0.56],
+    "faces": {
+      "stunned": "Stunned into silence by what he is looking at: eyes wide open, eyebrows raised, lips slightly parted. The bored smirk is completely gone.",
+      "serious": "Serious for once, no smirk: mouth closed and straight, brows drawn slightly together, eyes open, steady and troubled."
+    }
+  },
+  "lin": {
+    "face": [0.3, 0.2, 0.76, 0.53],
+    "faces": {
+      "shout": "She is calling out a sharp warning in the middle of a fight: brows pulled down, eyes wide and urgent, mouth open mid-shout.",
+      "shaken": "She has just found her little sister's name on a list: eyes wide and wet, brows drawn up and together, lips slightly parted, close to tears and holding them in.",
+      "smile": "A small, relieved, genuine smile: mouth closed with the corners lifted, eyes soft and a little wet, brows relaxed. The worry is gone."
+    }
+  },
+  "voss": {
+    "keep": "the same person (face shape, nose, eye shape and colour, skin tone), the same thin rectangular glasses in the same place, the same hair, the same clothes, cape and gear in the same places, the same pose, head angle, framing and size in the frame, the same line weight, cel shading and colours, and the same flat magenta background",
+    "face": [0.4, 0.19, 0.82, 0.53],
+    "faces": {
+      "shaken": "Shaken, his certainty gone: eyes wider than usual behind the glasses and looking down, brows drawn up and together, lips slightly parted.",
+      "resolve": "Calm and sure of himself for the first time, with the faintest smile: mouth closed with the corners barely lifted, brows level and relaxed, eyes steady and looking straight at the viewer. The stiffness is gone."
+    }
+  }
+}

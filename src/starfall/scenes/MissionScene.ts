@@ -9,13 +9,15 @@ import type { StrKey } from '../i18n';
 import { save } from '../save';
 import { suspendInfo } from '../suspend';
 import { MISSIONS } from '../data/missions';
+import { SIDE_CHAPTERS, SIDE_MISSIONS, isSideChapter, sideMissionOpen, sideOpen } from '../dlc';
 import { FRAMES, canAffordAny, frameUnlocked, missionOpen as openWith, partsLeft } from '../data/upgrades';
 import { challengeDone, challengeOpen, challengeReady } from '../records';
 import { HARD_DMG, HARD_HP } from '../sim/Battle';
 import { Button, KeyNav, drawPanel } from '../view/ui';
 
 const CHAPTERS = [1, 2, 3, 4];
-const CHAPTER_BG = ['bg_ice', 'bg_bay', 'bg_reactor', 'bg_field'];
+// 後四張是外傳的四幕
+const CHAPTER_BG = ['bg_ice', 'bg_bay', 'bg_reactor', 'bg_field', 'bg_ice', 'bg_bay', 'bg_hull', 'bg_field'];
 
 /**
  * 任務列表現在是不是挑戰模式。放在場景外面：去機庫再回來、打完一場回來，都要停在同一邊。
@@ -45,6 +47,8 @@ export class MissionScene extends Phaser.Scene {
     // 預設停在玩家打到的那一章
     const latest = MISSIONS.filter((_m, i) => missionOpen(i)).pop();
     this.chapter = data.chapter ?? latest?.chapter ?? 1;
+    // 外傳沒有挑戰模式
+    if (isSideChapter(this.chapter)) this.hard = false;
   }
 
   create(): void {
@@ -72,29 +76,43 @@ export class MissionScene extends Phaser.Scene {
     // 主線打完之後最右邊多一顆「挑戰」（開關，不是分頁）
     const tz = Math.min(z, 1.2);
     const chalOpen = challengeOpen(sv0);
-    const n4 = CHAPTERS.length + (chalOpen ? 1 : 0);
+    // 這一份建置有帶外傳（收費 DLC）的話：看主線時最後多一顆「外傳」；看外傳時整排換成「主線」加上四幕
+    const side = isSideChapter(this.chapter);
+    const firstOf = (c: number): number => SIDE_MISSIONS.findIndex((m) => m.chapter === c);
+    const mainNow = MISSIONS.filter((_m, i) => missionOpen(i)).pop()?.chapter ?? 1;
+    const sideNow = SIDE_MISSIONS.filter((_m, i) => sideMissionOpen(i, sv0.stars)).pop()?.chapter ?? SIDE_CHAPTERS[0];
+    const tabs: { label: string; on: boolean; open: boolean; to: number }[] = side
+      ? [
+          { label: T('chapterTabMain'), on: false, open: true, to: mainNow },
+          ...SIDE_CHAPTERS.map((c, i) => ({ label: T('actTab', i + 1), on: c === this.chapter, open: sideMissionOpen(firstOf(c), sv0.stars), to: c })),
+        ]
+      : [
+          ...CHAPTERS.map((c) => ({ label: c === 4 ? T('chapterTabEpilogue') : T('chapterTab', c), on: c === this.chapter, open: missionOpen(MISSIONS.findIndex((m) => m.chapter === c)), to: c })),
+          ...(SIDE_MISSIONS.length ? [{ label: T('chapterTabSide'), on: false, open: sideOpen(sv0.stars), to: sideNow }] : []),
+        ];
+    // 外傳沒有挑戰模式，看外傳的時候不放那顆開關
+    const chalTab = chalOpen && !side;
+    const n4 = tabs.length + (chalTab ? 1 : 0);
     const freeL = 16 + 120 * z + 14;
     const freeR = w - 16 - 172 * z - 14;
     const tabW = Math.min(150 * tz, (freeR - freeL - 12 * (n4 - 1)) / n4);
     const tabsW = n4 * tabW + 12 * (n4 - 1);
     const tabsX = Phaser.Math.Clamp(w / 2, freeL + tabsW / 2, Math.max(freeL + tabsW / 2, freeR - tabsW / 2));
-    CHAPTERS.forEach((c, i) => {
-      const open = missionOpen(MISSIONS.findIndex((m) => m.chapter === c));
-      const on = c === this.chapter;
+    tabs.forEach(({ label, on, open, to }, i) => {
       new Button(
         this,
         tabsX + (i - (n4 - 1) / 2) * (tabW + 12),
         40,
         tabW / tz,
         44,
-        c === 4 ? T('chapterTabEpilogue') : T('chapterTab', c),
+        label,
         () => {
-          if (!on) this.scene.restart({ chapter: c });
+          if (!on) this.scene.restart({ chapter: to });
         },
         { color: on ? COL.line : 0x8fb0c8, primary: on, disabled: !open, icon: open ? undefined : 'ic_lock', size: 17 },
       ).setScale(tz);
     });
-    if (chalOpen) {
+    if (chalTab) {
       new Button(this, tabsX + ((n4 - 1) / 2) * (tabW + 12), 40, tabW / tz, 44, T('challenge'), () => this.scene.restart({ chapter: this.chapter, hard: !this.hard }), {
         color: HARD_COL,
         primary: this.hard,
@@ -107,7 +125,10 @@ export class MissionScene extends Phaser.Scene {
     const sv = save();
     const done = challengeDone(sv);
     const pct = (mul: number): number => Math.round((mul - 1) * 100);
-    const list = MISSIONS.map((m, index) => ({ m, index })).filter((x) => x.m.chapter === this.chapter);
+    // 外傳自己一串：第一關要第一章打完才開，其餘照樣是前一關過了才開（跨幕也是）
+    const list = side
+      ? SIDE_MISSIONS.map((m, i) => ({ m, tag: T('missionSide', i + 1), unlocked: sideMissionOpen(i, sv.stars) })).filter((x) => x.m.chapter === this.chapter)
+      : MISSIONS.map((m, index) => ({ m, tag: T('mission', index + 1), unlocked: missionOpen(index) })).filter((x) => x.m.chapter === this.chapter);
     const n = list.length;
     const cw = Math.min(380, (w - 80 - (n - 1) * 24) / n);
     const top = 132;
@@ -116,14 +137,13 @@ export class MissionScene extends Phaser.Scene {
     const sorties: Button[] = [];
     // 有沒有打到一半的戰鬥：那一關的卡片多一顆「接著打」
     const sus = suspendInfo();
-    list.forEach(({ m, index }, i) => {
-      const unlocked = missionOpen(index);
+    list.forEach(({ m, tag, unlocked }, i) => {
       // 挑戰模式：這一關要先過關才能打
       const open = unlocked && (!this.hard || challengeReady(sv, m.id));
       const cx = x0 + i * (cw + 24);
       const g = this.add.graphics();
       drawPanel(g, cx - cw / 2, top, cw, ch, { alpha: 0.88, line: open ? (this.hard ? HARD_COL : COL.line) : 0x3a4a5c, cut: 16 });
-      const label = addText(this, cx - cw / 2 + 22, top + 18, T('mission', index + 1), { size: 16, strokeW: 0, color: open ? COL.orange : '#5a6a7c' });
+      const label = addText(this, cx - cw / 2 + 22, top + 18, tag, { size: 16, strokeW: 0, color: open ? COL.orange : '#5a6a7c' });
       const name = fitText(addText(this, cx - cw / 2 + 22, label.y + label.height + 4, L(m.name), { size: 30, strokeW: 0, color: open ? COL.text : '#6a7c90' }), cw - 44);
       const sy = name.y + name.height + 26;
       const badge = (x: number): Phaser.GameObjects.Image =>
@@ -144,7 +164,7 @@ export class MissionScene extends Phaser.Scene {
             .setTint(s < stars ? 0xffd75a : 0x2c3a4c);
         }
         // 挑戰模式開放之後，星星右邊多一枚徽章（完成了才亮）
-        if (chalOpen) badge(cx + cw / 2 - 40);
+        if (chalOpen && !side) badge(cx + cw / 2 - 40);
       }
       if (open) {
         const text = this.hard ? T('challengeRule', pct(HARD_HP), pct(HARD_DMG)) : L(m.brief);
@@ -164,7 +184,7 @@ export class MissionScene extends Phaser.Scene {
           .image(cx, top + ch / 2, 'ic_lock')
           .setScale(60 / 64 / TEX)
           .setTint(0x3a4a5c);
-        addText(this, cx, top + ch / 2 + 60, T(unlocked ? 'challengeLocked' : 'locked'), { size: 15, strokeW: 0, color: '#6a7c90', wrap: cw - 50, align: 'center', bold: false }).setOrigin(0.5, 0);
+        addText(this, cx, top + ch / 2 + 60, T(unlocked ? 'challengeLocked' : side && m.id === SIDE_MISSIONS[0].id ? 'sideLocked' : 'locked'), { size: 15, strokeW: 0, color: '#6a7c90', wrap: cw - 50, align: 'center', bold: false }).setOrigin(0.5, 0);
       }
     });
     // 鍵盤：焦點先停在這一章打到的那一關

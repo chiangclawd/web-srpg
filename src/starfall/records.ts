@@ -188,6 +188,9 @@ export function featsIn(events: readonly BattleEvent[], b: Battle): string[] {
   return [...out];
 }
 
+/** 機群的機型（圖鑑裡分在機群的那些） */
+const SWARM = new Set(CODEX.filter((c) => c.faction === 'swarm').map((c) => c.id));
+
 /** 過關的那一刻看場上的狀態算的成就（還沒贏就是空的） */
 export function winFeats(b: Battle): string[] {
   if (b.result !== 'win') return [];
@@ -196,11 +199,12 @@ export function winFeats(b: Battle): string[] {
   // 防守和同步任務的回合數是固定的，沒有「提早」可言
   if (m.win.type !== 'survive' && m.win.type !== 'hold' && b.turn <= m.par - 3) out.push('swift');
   const mine = b.units.filter((u) => u.side === 'player' && !u.def.structure);
-  const pilots = mine.filter((u) => u.def.pilot);
+  const pilots = mine.filter((u) => u.pilot);
   if (pilots.length && pilots.every((u) => u.alive && u.hp >= u.maxHp)) out.push('fullhp');
   const sites = (m.protect ?? []).map((t) => b.byTag(t)).filter((u) => !!u && !!u.def.structure);
   if (sites.length && sites.every((u) => u!.alive && u!.hp >= u!.maxHp)) out.push('guard');
-  const drones = mine.filter((u) => !u.def.pilot);
+  // 艾可借來的：站在我方這一邊的機群機體。外傳的載具、借來的砲和議會軍的砲塔不是
+  const drones = mine.filter((u) => SWARM.has(u.def.id));
   if (drones.length && drones.every((u) => u.alive)) out.push('drones');
   return out;
 }

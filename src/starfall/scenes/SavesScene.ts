@@ -6,7 +6,7 @@ import { L, T } from '../i18n';
 import { SLOTS } from '../cloud/merge';
 import type { SlotData, SlotId } from '../cloud/merge';
 import { cloudAvailable, cloudState } from '../cloud/sync';
-import { MISSIONS } from '../data/missions';
+import { findMission } from '../data/missions';
 import { activeSlot, setActiveSlot } from '../save';
 import { deleteSlot, downloadExport, importSlot, pickExport, slotSummary, summarize } from '../slots';
 import type { SlotSummary } from '../slots';
@@ -123,7 +123,7 @@ export class SavesScene extends Phaser.Scene {
   private lines(s: SlotSummary): string[] {
     if (s.empty) return [T('saveEmpty')];
     const out = [`★ ${s.stars} / ${s.maxStars}`, T('saveCleared', s.cleared, s.missions), T('saveParts', s.parts)];
-    const m = s.battle ? MISSIONS.find((x) => x.id === s.battle?.mission) : undefined;
+    const m = s.battle ? findMission(s.battle.mission) : undefined;
     if (s.battle && m) out.push(T('saveBattle', L(m.name), s.battle.turn));
     return out;
   }

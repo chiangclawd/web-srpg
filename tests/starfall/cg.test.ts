@@ -63,7 +63,8 @@ test('插圖：劇本用到的跟生成清單一致，每一張只用在一個�
 
 test('插圖：寬螢幕上要留哪一段，寫的都是用得到的圖', () => {
   for (const [key, focus] of Object.entries(CG_FOCUS)) {
-    assert.ok(used.includes(key), `${key} 不是劇本用到的插圖`);
+    // 外傳的（dlc_ 開頭）在 dlc-art.test.ts 查
+    if (!key.startsWith('dlc_')) assert.ok(used.includes(key), `${key} 不是劇本用到的插圖`);
     assert.ok(focus >= 0 && focus <= 1, `${key} 的值要在 0 到 1 之間`);
   }
 });

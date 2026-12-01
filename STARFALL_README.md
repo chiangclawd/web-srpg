@@ -296,6 +296,22 @@
   之後要是有東西改用實際的時間，錄出來那一段就會對不上。`REUSE=1` 沿用上次錄的畫面只重新剪接。
 - **沒有驗證的**：預告片我只抽了畫面看過，沒有人從頭看過、聽過；截圖沒有實際上傳到商店後台試過尺寸。
 
+## 外傳（收費 DLC）
+
+外傳「四號小隊」：十二關、分四幕，從議會軍那一邊走過主線的整場仗，玩家指揮議會軍的制式機體。劇情、關卡、機體和還缺什麼都寫在
+[STARFALL_DLC.md](STARFALL_DLC.md)（有雷）。這裡只記它怎麼接進遊戲：
+
+- **公開的網頁版不帶**。內容在 `src/starfall/dlc/`，建置時設了 `SF_DLC=1` 才會打包進去；沒設的時候那幾份清單是空的，
+  打包時整份資料會被丟掉，任務列表也不會多出「外傳」分頁。資料檔最上層不能呼叫函式，不然丟不掉（原因見那份文件的「怎麼建置」）。
+- 外傳的任務另外一串（`SIDE_MISSIONS`，編號 `s1` 到 `s12`，章節編號 5 到 8 是四幕），不在 `MISSIONS` 裡：主線的任務數、星數、零件、成就、
+  挑戰模式都不會因為有沒有外傳而不同。用編號找任務一律走 `findMission` / `missionById`，兩串都找得到。
+- 為了外傳加在共用程式裡的三樣東西：任務可以指定隊長（`leader`，沒寫就是凱）；同一種機體可以由落點指定駕駛
+  （`SpawnDef.pilot`，戰鬥裡每一台記在 `Unit.pilot`，資訊卡和技能特寫照它放立繪；機型上標 `manned` 表示有人、被擊破算損失）；`Speaker` 多了外傳的五個角色。
+- 外傳自己的美術（五張立繪和九張表情、六張插圖、三首曲子）放在 `public/assets/starfall-dlc/`，程式裡的名字一律 `dlc_` 開頭，
+  `src/starfall/assets.ts` 看名字決定去哪裡拿。沒帶 DLC 的建置建完會把那個資料夾拿掉，所以公開版的下載量和離線清單都不受影響；
+  帶 DLC 的建置多 23 個檔案、9.2 MB。生成用 `scripts/art/starfall-portraits.mjs` 和 `starfall-faces.mjs` / `starfall-cg.mjs` / `starfall-music.mjs` 的 `--dlc`。
+- 外傳的星數記在存檔既有的星數表裡，雲端文件的形狀沒變，**不用重貼 Firestore 的規則**。外傳過關不給零件。
+
 ## 程式結構
 
 ```
@@ -310,17 +326,18 @@ src/starfall/
 ├── offline.ts      離線遊玩和安裝到主畫面（頁面這一側）；offline/sw.js 是 service worker 的樣板
 ├── report.ts       回報問題：報告的格式和表單網址；report-env.ts 記錯誤、讀裝置狀態；feedback-config.ts 是表單的設定
 ├── legal.ts        製作名單上的名字、兩份說明頁（public/legal/）的網址
+├── dlc/            收費 DLC：index.ts（這一份建置有沒有帶、外傳開放了沒）、side1.ts 和 side1-part2.ts（外傳「四號小隊」的機體、十二關、劇本）
 ├── cloud/          雲端同步：sync.ts（登入、同步、刪除雲端資料）、merge.ts（合併規則）、firebase.ts（Firebase 版的後端，登入過才載入）
 ├── view/           iso.ts（等角投影）、textures.ts（程序繪圖的地塊與圖示）、sheets.ts（3D 圖表）、UnitView.ts、ui.ts、fx.ts（陰影、霧、粒子、擊破演出）、shots.ts（各種武器的彈道）
 └── scenes/         Boot / Title / Mission / Hangar（機庫）/ Battle（戰場）/ Hud（介面）/ Dialogue / Settings（設定）/ Saves（存檔）/ Codex（圖鑑・成就）/ Report（回報問題）/ Credits（製作名單）/ Privacy（隱私權說明）
 ```
 
 ```bash
-npm run test:starfall                 # 規則測試（159 項）
+npm run test:starfall                 # 規則測試（179 項）
 npx tsx scripts/starfall-sim.ts       # 自動對戰：每關打不打得過、幾回合
 npx tsx scripts/starfall-sim.ts m3 -v # 逐步列出某一關的過程（加 --easy 用輕鬆難度、--hard 用挑戰模式）
 npx tsx scripts/starfall-sim.ts --lv=2 --cautious --care=2  # 強化線都升到 2 級、謹慎打法、隊長保守；--max 是全部改滿
-node scripts/starfall-check.cjs       # 瀏覽器檢查：手機觸控點一遍第一關、機庫、大地圖、被擋住的格子、圖鑑・成就、挑戰模式、離線遊玩、回報問題、表情差分、製作名單與隱私權、劇情插圖 + 十二關自動對戰（順便檢查每一關播的曲子）（要先 build 並開 preview；ONLY=big,m10 可以只跑幾段）
+node scripts/starfall-check.cjs       # 瀏覽器檢查：手機觸控點一遍第一關、機庫、大地圖、被擋住的格子、圖鑑・成就、挑戰模式、離線遊玩、回報問題、表情差分、製作名單與隱私權、劇情插圖、外傳（公開版看不到）+ 十二關自動對戰（順便檢查每一關播的曲子）（要先 build 並開 preview；ONLY=big,m10 可以只跑幾段）
 ```
 
 瀏覽器檢查整套接著跑，CI 的機器上要 25–50 分鐘（同一份程式，分到的機器快慢差到兩倍）。所以 CI 把它拆成四個平行的工作

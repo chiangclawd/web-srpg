@@ -74,7 +74,7 @@ function tileScore(b: Battle, u: Unit, p: Pos, enemies: Unit[], danger: Map<numb
   // 越脆的機體越怕被圍；估計值沒算側擊、獵殺等加成，所以抓 1.25 倍當作「可能被打掉」
   // 隊長和任務要保護的機體被打掉就輸了，更小心
   if (d) {
-    const vital = u.def.id === 'kai' || (!!u.tag && (b.mission.protect ?? []).includes(u.tag));
+    const vital = u.def.id === (b.mission.leader ?? 'kai') || (!!u.tag && (b.mission.protect ?? []).includes(u.tag));
     const care = vital ? (style.leaderCare ?? 1) : 1;
     s -= ((d * 40) / u.maxHp + (d * 1.25 * care >= u.hp ? 80 : 0)) * (vital ? 1.5 * care : 1);
     // 隊長保守打法：會挨打的位置旁邊要有隊友（3 格內至少兩台），不然扣分 —— 不要一個人衝在最前面
@@ -97,7 +97,7 @@ function targetBonus(b: Battle, u: Unit, t: Unit): number {
   // 例外是替周圍敵人減傷的設施（護盾投射器）：我方機器人會去拆，不然旁邊的東西打不動。
   // 只保護單一目標的（中繼節點）維持原樣不打：機器人直接打本體反而比較穩
   else if (t.def.structure) s += u.side === 'player' && t.def.aura?.guard && !t.def.aura.only ? 6 : -1000;
-  if (t.def.id === 'kai') s += 3;
+  if (t.def.id === (b.mission.leader ?? 'kai')) s += 3;
   const win = b.mission.win;
   if (u.side === 'player') {
     // 曲射砲貼近了就沒有還手之力，放著又會一直轟：優先處理。任務指定要摧毀的目標也是

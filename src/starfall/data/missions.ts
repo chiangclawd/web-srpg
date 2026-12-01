@@ -1,4 +1,5 @@
-import type { MissionDef } from '../sim/types';
+import type { BattleTrack, MissionDef } from '../sim/types';
+import { SIDE_MISSIONS } from '../dlc';
 
 // 地圖寫法：tiles 每個字元一格（. 甲板、g 導管格柵、, 冰面、s 積雪、r 殘骸堆、b 貨櫃掩體、# 艙壁、~ 裂谷），
 // heights 每格一個數字（0–3 層）。x 往畫面右下、y 往畫面左下。
@@ -751,13 +752,25 @@ export const MISSIONS: MissionDef[] = [
  * 這一關平常播哪一首戰鬥配樂：有專屬的用專屬的，不然照章（第一章是 battle）。
  * 有首領的關卡也先播這一首，首領出手或挨打之後才換成首領曲（BattleScene）。
  */
-export function battleTrack(m: Pick<MissionDef, 'chapter' | 'music'>): 'battle' | 'ch2' | 'ch3' | 'ch4' | 'rollcall' {
+export function battleTrack(m: Pick<MissionDef, 'chapter' | 'music'>): BattleTrack {
   if (m.music) return m.music;
   return m.chapter === 2 ? 'ch2' : m.chapter === 3 ? 'ch3' : m.chapter === 4 ? 'ch4' : 'battle';
 }
 
+/** 用編號找任務：主線找不到就找外傳（這一份建置沒帶 DLC 的話外傳是空的） */
+export const findMission = (id: string): MissionDef | undefined => MISSIONS.find((x) => x.id === id) ?? SIDE_MISSIONS.find((x) => x.id === id);
+
 export const missionById = (id: string): MissionDef => {
-  const m = MISSIONS.find((x) => x.id === id);
+  const m = findMission(id);
   if (!m) throw new Error(`unknown mission ${id}`);
   return m;
 };
+
+/** 同一串任務裡的下一關：主線接主線，外傳接外傳；最後一關回傳 null */
+export function missionAfter(id: string): string | null {
+  for (const list of [MISSIONS, SIDE_MISSIONS]) {
+    const i = list.findIndex((m) => m.id === id);
+    if (i >= 0) return list[i + 1]?.id ?? null;
+  }
+  return null;
+}

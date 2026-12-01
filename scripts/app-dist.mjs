@@ -20,7 +20,7 @@ fs.writeFileSync(
     '<style>html{background:#120d08}</style><script>location.replace("td.html")</script></head><body></body></html>\n',
 );
 
-const drop = ['assets/cg', 'assets/tiles', 'manifest.json', 'kingdom-bastion.html', 'assets/promo', 'assets/starfall', 'echo'];
+const drop = ['assets/cg', 'assets/tiles', 'manifest.json', 'kingdom-bastion.html', 'assets/promo', 'assets/starfall', 'assets/starfall-dlc', 'echo'];
 for (const f of fs.readdirSync(dir)) if (f.startsWith('starfall-')) drop.push(f);
 // 《星墜殘響》的隱私權說明和授權頁（legal 底下只有它的檔案的話，整個資料夾拿掉）
 const legal = fs.existsSync(path.join(dir, 'legal')) ? fs.readdirSync(path.join(dir, 'legal')) : [];

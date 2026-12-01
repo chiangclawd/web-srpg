@@ -81,6 +81,8 @@ export interface UnitDef {
   cls: L10n;
   /** 駕駛員（對話頭像）；無人機沒有 */
   pilot?: string;
+  /** 有人駕駛、但這個機型不只一個人開（外傳的兩台槍騎兵）：駕駛由落點指定（SpawnDef.pilot），被擊破一樣算進損失 */
+  manned?: boolean;
   hp: number;
   armor: number;
   move: number;
@@ -138,6 +140,8 @@ export interface Unit {
   overwatch: boolean;
   alive: boolean;
   ai: AiMode;
+  /** 這一台的駕駛員：落點指定的，沒有指定就是機型定義的那一位。資訊卡和技能特寫的立繪、「完好歸隊」都看這一欄 */
+  pilot?: string;
   /** 劇本裡用來指定這個單位的名字（勝利條件、對話） */
   tag?: string;
   /** AI 優先攻擊的目標（tag） */
@@ -153,6 +157,8 @@ export interface SpawnDef {
   dir?: Dir;
   side?: Side;
   ai?: AiMode;
+  /** 這一台的駕駛員（蓋過機型定義的）：同一種機型有兩個人開的時候用 */
+  pilot?: string;
   tag?: string;
   prey?: string;
 }
@@ -175,6 +181,9 @@ export interface MissionEvent {
   say?: string;
 }
 
+/** 戰鬥時播的曲子。dlc_ 開頭的是外傳自己的（公開版沒有那些檔案，也沒有會用到它們的任務） */
+export type BattleTrack = 'battle' | 'ch2' | 'ch3' | 'ch4' | 'rollcall' | 'boss' | 'dlc_squad' | 'dlc_stand';
+
 export interface MissionDef {
   id: string;
   name: L10n;
@@ -192,7 +201,9 @@ export interface MissionDef {
   /** 第幾章 */
   chapter?: number;
   /** 這一關專屬的戰鬥配樂（沒寫就用那一章的，見 missions.ts 的 battleTrack） */
-  music?: 'rollcall';
+  music?: BattleTrack;
+  /** 隊長機的機型編號：這一台被擊破就失敗（沒寫就是 kai） */
+  leader?: string;
   objective: L10n;
   /** 幾回合內過關多一顆星 */
   par: number;

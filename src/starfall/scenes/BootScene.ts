@@ -1,6 +1,8 @@
 // 載入素材（3D 單位圖表、立繪、背景）並產生程序繪圖的紋理
 import Phaser from 'phaser';
 import { COL, VIEW_H, addText, setupCamera, viewW } from '../config';
+import { imageUrl } from '../assets';
+import { SIDE_PORTRAITS } from '../dlc';
 import { T } from '../i18n';
 import { loadFonts } from '../fonts';
 import { PLAYER_SHEETS, loadSheets, makeAnims } from '../view/sheets';
@@ -29,6 +31,8 @@ export class BootScene extends Phaser.Scene {
     // 地塊：Blender 渲染的一整張圖（scripts/art/tiles）
     this.load.atlas(TILE_ATLAS, 'assets/starfall/tiles.webp', 'assets/starfall/tiles.json');
     for (const p of ['kai', 'bruno', 'vey', 'echo', 'cantor', 'sparrow', 'hale', 'tomas', 'varga']) this.load.image(`pt_${p}`, `assets/starfall/pt_${p}.webp`);
+    // 外傳的立繪：這一份建置有帶 DLC 才有（沒帶的話清單是空的，檔案也不在）
+    for (const k of SIDE_PORTRAITS) this.load.image(k, imageUrl(k));
     for (const b of ['bg_ice', 'bg_hull', 'bg_bay', 'bg_reactor', 'bg_field', 'cg_ending', 'title']) this.load.image(b, `assets/starfall/${b}.webp`);
   }
 

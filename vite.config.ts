@@ -27,6 +27,8 @@ export default defineConfig(({ mode }) => ({
     __APP_VERSION__: JSON.stringify(pkg.version),
     __GIT_SHA__: JSON.stringify(gitSha),
     __BUILD_DATE__: JSON.stringify(buildDate),
+    // 《星墜殘響》的收費 DLC：SF_DLC=1 才打包進去。公開的網頁版不帶（src/starfall/dlc/index.ts）
+    __SF_DLC__: JSON.stringify(process.env.SF_DLC === '1'),
   },
   server: {
     port: 5173,

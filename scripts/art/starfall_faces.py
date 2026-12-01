@@ -4,9 +4,10 @@
 對話時切表情身體會抖。所以身體留原圖，只換臉：在 faces.json 給的臉部範圍裡，找出跟原圖不一樣的地方，
 往外擴一點、邊緣羽化，從生成的圖取那一塊。輸出的圖跟原本的立繪一樣大，透明度也沿用原圖。
 
-用法：py scripts/art/starfall_faces.py <原圖資料夾> [誰[:表情] ...] [--preview=<資料夾>] [--whole]
+用法：py scripts/art/starfall_faces.py <原圖資料夾> [誰[:表情] ...] [--preview=<資料夾>] [--whole] [--dlc]
   輸出 public/assets/starfall/pt_<誰>_<表情>.webp；--preview 另外存一張每個角色的對照圖（原圖 + 各表情 + 臉部放大）。
   --whole 不貼臉，整張換（比較用，不寫進 public）。
+  --dlc 做外傳的角色：清單在 prompts/starfall-dlc/faces.json，立繪和輸出都在 public/assets/starfall-dlc/。
 """
 import json
 import os
@@ -117,6 +118,7 @@ def preview(who, items, box, out_path):
 
 
 def main():
+    global ASSETS
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     flags = [a for a in sys.argv[1:] if a.startswith('--')]
     if not args:
@@ -125,7 +127,10 @@ def main():
     raw_dir, only = args[0], args[1:]
     whole = '--whole' in flags
     prev = next((f.split('=', 1)[1] for f in flags if f.startswith('--preview=')), None)
-    with open(os.path.join(HERE, 'prompts', 'starfall', 'faces.json'), encoding='utf8') as f:
+    dlc = '--dlc' in flags
+    if dlc:
+        ASSETS = os.path.join(ROOT, 'public', 'assets', 'starfall-dlc')
+    with open(os.path.join(HERE, 'prompts', 'starfall-dlc' if dlc else 'starfall', 'faces.json'), encoding='utf8') as f:
         spec = json.load(f)
     for who, s in spec.items():
         items = []

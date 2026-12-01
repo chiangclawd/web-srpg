@@ -5,6 +5,7 @@
 import { Battle } from '../src/starfall/sim/Battle';
 import { autoPlay } from '../src/starfall/sim/ai';
 import { MISSIONS } from '../src/starfall/data/missions';
+import { SIDE_MISSIONS, withSideUnits } from '../src/starfall/dlc';
 import { UNITS } from '../src/starfall/data/units';
 import { FRAMES, TRACK_MAX, loadoutDefs, modsOf } from '../src/starfall/data/upgrades';
 
@@ -17,10 +18,11 @@ const cautious = process.argv.includes('--cautious');
 const care = Number(process.argv.find((a) => a.startsWith('--care='))?.slice(7) ?? 1);
 const lv = Number(process.argv.find((a) => a.startsWith('--lv='))?.slice(5) ?? 0);
 const defs = loadoutDefs(
-  UNITS,
+  withSideUnits(UNITS),
   Object.fromEntries(FRAMES.map((f) => [f, { plating: max ? TRACK_MAX : lv, firepower: max ? TRACK_MAX : lv, mods: max ? modsOf(f).map((m) => m.id) : [] }])),
 );
-for (const m of MISSIONS) {
+// 外傳（DLC）的任務接在主線後面，編號是 s1、s2……
+for (const m of [...MISSIONS, ...SIDE_MISSIONS]) {
   if (only && m.id !== only) continue;
   const b = new Battle(m, defs, easy, hard);
   const name = (uid: number): string => `${b.unit(uid).def.id}#${uid}`;
