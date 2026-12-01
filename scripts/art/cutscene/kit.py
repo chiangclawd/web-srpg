@@ -145,6 +145,44 @@ def halo(col, loc, size=1.2, color=(1.0, 0.72, 0.38), alpha=0.5):
     return o
 
 
+def bubble(col, loc, size=10.0, color=(1.0, 0.62, 0.16), rim=0.6, core=0.03):
+    """護盾的罩子：一顆半透明的球，邊緣亮（rim）、中間幾乎是透的（core），看得出是一層殼。
+    halo() 是反過來的（中間亮、邊緣透），拿來當護盾會像一團霧"""
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=size, segments=40, ring_count=20, location=loc)
+    o = bpy.context.object
+    lib.move_to([o], col)
+    bpy.ops.object.shade_smooth()
+    o.visible_shadow = False
+    m = bpy.data.materials.new('bubble')
+    m.use_nodes = True
+    m.surface_render_method = 'BLENDED'
+    m.use_backface_culling = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    em = nt.nodes.new('ShaderNodeEmission')
+    em.inputs['Color'].default_value = (*color, 1)
+    em.inputs['Strength'].default_value = 2.0
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+    lw = nt.nodes.new('ShaderNodeLayerWeight')
+    lw.inputs['Blend'].default_value = 0.35
+    sq = nt.nodes.new('ShaderNodeMath')
+    sq.operation = 'POWER'
+    sq.inputs[1].default_value = 3.0
+    nt.links.new(lw.outputs['Facing'], sq.inputs[0])
+    mul = nt.nodes.new('ShaderNodeMath')
+    mul.operation = 'MULTIPLY_ADD'
+    mul.inputs[1].default_value = rim - core
+    mul.inputs[2].default_value = core
+    nt.links.new(sq.outputs[0], mul.inputs[0])
+    mx = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(mul.outputs[0], mx.inputs[0])
+    nt.links.new(tr.outputs[0], mx.inputs[1])
+    nt.links.new(em.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], nt.nodes.new('ShaderNodeOutputMaterial').inputs['Surface'])
+    o.data.materials.append(m)
+    return o
+
+
 def box(col, loc, size, mat, rot=(0, 0, 0)):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot)
     o = bpy.context.object
@@ -822,6 +860,66 @@ def rotunda(col, radius=34.0, height=30.0, tiers=4, per=28, first=6.5, window=(1
     return glass, sky
 
 
+def canyon(col, y0=-60.0, length=960.0, walk=24.0, rows=11, seed=31, haze=0.032, low=0.35, dark_part=0.2):
+    """C-7 冬眠艙段的峽谷，沿著 +Y：兩面高牆，牆上一格一格發青光的冬眠艙（dark_part 的比例沒亮），中間一條走道（頂面 z=0.4），
+    兩邊一排地燈，整條泡在薄霧裡，盡頭沒進霧裡。回傳 {'steel', 'dark', 'lit'}：前兩個是牆和地板的材質，lit 是亮著的艙的材質
+    （要讓整面牆一起變亮變暗就對它打 strength()）。m5_canyon.py 和 dlc_gate.py 是同一個地方，寫得比較早，各自有一份一樣的佈景"""
+    steel = flat('bay_steel', (0.012, 0.014, 0.02), (0.045, 0.045, 0.055), (0.15, 0.14, 0.15), noise=0.1, scale=0.08, gain=0.45)
+    dark = flat('bay_dark', (0.006, 0.008, 0.012), (0.02, 0.024, 0.032), (0.07, 0.08, 0.10), gain=0.4)
+    deck = flat('bay_walk', (0.02, 0.03, 0.045), (0.06, 0.085, 0.12), (0.18, 0.24, 0.32), gain=1.4)
+    mid = y0 + length / 2
+    box(col, (0, mid, -0.25), (70, length, 0.5), dark)
+    box(col, (0, mid, 0.2), (walk, length, 0.4), deck)
+    floor_lamp = emit('bay_floor_lamp', (0.35, 0.9, 1.0), 2.0)
+    for i in range(int(length / 12.0) - 1):
+        for sx in (-1, 1):
+            box(col, (sx * (walk / 2 - 0.6), y0 + 6 + i * 12.0, 0.45), (0.3, 1.6, 0.12), floor_lamp)
+    rnd = random.Random(seed)
+    lit = emit('pod_lit', (0.40, 0.92, 1.0), 1.8)
+    off = emit('pod_off', (0.02, 0.05, 0.07), 1.0)
+    pod = None
+    for side in (-1, 1):
+        box(col, (side * 36, mid, 45), (8, length, 90), dark)
+        for row in range(rows):
+            z = 3.2 + row * 7.0
+            box(col, (side * 31.2, mid, z - 2.6), (2.2, length, 0.5), steel)
+            for i in range(int(length / 8.0) - 8):
+                y = y0 + 8 + i * 8.0 + (row % 2) * 4
+                at = (side * 30.9, y, z)  # 要凸出牆面一點：斜著看過去才看得到一顆一顆亮著的艙
+                if pod is None:
+                    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.5, segments=10, ring_count=6, location=at)
+                    pod = bpy.context.object
+                    lib.move_to([pod], col)
+                    pod.data.materials.append(lit)
+                    on_mesh = pod.data
+                    off_mesh = pod.data.copy()
+                    off_mesh.materials[0] = off
+                    rim_mesh = pod.data.copy()
+                    rim_mesh.materials[0] = steel
+                    ob = pod
+                else:
+                    ob = pod.copy()
+                    col.objects.link(ob)
+                    ob.location = at
+                ob.scale = (1.6, 2.6, 4.6)
+                ob.visible_shadow = False
+                ob.data = off_mesh if rnd.random() < dark_part else on_mesh
+                rim = pod.copy()
+                col.objects.link(rim)
+                rim.data = rim_mesh
+                rim.location = (side * 31.5, y, z)
+                rim.scale = (1.0, 3.5, 5.6)
+                rim.visible_shadow = False
+    far = fog(col, (0, mid, 0), radius=length / 2, height=80, color=(0.45, 0.9, 1.0), glow=0.012, noise_scale=0.3, falloff=False, thickness=0.03)
+    far.outputs[0].default_value = haze
+    near = fog(col, (0, mid, 0), radius=length / 2, height=5.0, color=(0.55, 0.92, 1.0), glow=0.08, noise_scale=0.6, falloff=False, thickness=0.06)
+    near.outputs[0].default_value = low
+    deep = fog(col, (0, y0 + 560, 0), radius=150, height=95, color=(0.50, 0.92, 1.0), glow=0.10, noise_scale=0.25, seed=3.0, thickness=0.10)
+    deep.outputs[0].default_value = 1.0
+    box(col, (0, y0 + 650, 45), (90, 1.0, 100), emit('canyon_end', (0.13, 0.30, 0.34), 1.0))
+    return {'steel': steel, 'dark': dark, 'lit': lit}
+
+
 def strength(material, keys):
     """發光材質的亮度打關鍵格。keys：[(整段的第幾格, 亮度)]"""
     node = next(n for n in material.node_tree.nodes if n.type == 'EMISSION')
@@ -959,12 +1057,13 @@ def sag_rope(col, a, b, mat, width=0.12, sag=2.0, parts=5):
     return [rope(col, p, q, mat, width) for p, q in zip(joints, joints[1:])]
 
 
-def sparks(col, loc, f0, f1, count=7, reach=2.2, color=(1.0, 0.62, 0.18), power=9000, seed=1):
-    """一處一直在噴的火花（纜繩絞進船身的地方）：幾顆發光的小球每兩格換一次位置和大小，加一盞忽明忽暗的燈"""
+def sparks(col, loc, f0, f1, count=7, reach=2.2, color=(1.0, 0.62, 0.18), power=9000, seed=1, size=1.0):
+    """一處一直在噴的火花（纜繩絞進船身的地方）：幾顆發光的小球每兩格換一次位置和大小，加一盞忽明忽暗的燈。
+    size 是小球大小的倍數：鏡頭離得近的時候調小，不然看得出是一顆一顆六角形的球"""
     rnd = random.Random(seed)
     hot = emit('spark', color, 5.0)
     for _ in range(count):
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.22 * reach / 2.2, location=loc)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.22 * reach / 2.2 * size, location=loc)
         o = bpy.context.object
         lib.move_to([o], col)
         o.data.materials.append(hot)

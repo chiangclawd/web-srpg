@@ -1,5 +1,5 @@
 // 過場動畫（劇情裡的影片）：
-// - videoAt 看最近一次標了 video 或 cg 的那一句；
+// - videoAt 看最近一次標了 video 或 cg 的那一句；cgLeaves 說翻到下一句會不會把插圖收掉（影片要先交給插圖）；
 // - 劇本用到的每一段都有影片和聲音兩個檔，影片的資料夾裡沒有多的；
 // - 影片是 H.264、可以邊下載邊播、沒有聲音軌（手機才肯自動播），長度跟鏡頭表對得上，大小在預算內；
 // - 離線清單有列進去，排在音效後面、音樂前面；
@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { videoSoundUrl, videoUrl } from '../../src/starfall/assets';
-import { STORY, cgAt, videoAt, videoKeys } from '../../src/starfall/data/story';
+import { STORY, cgAt, cgLeaves, videoAt, videoKeys } from '../../src/starfall/data/story';
 import type { Line } from '../../src/starfall/data/story';
 import { SIDE_STORY } from '../../src/starfall/dlc';
 import { save } from '../../src/starfall/save';
@@ -105,6 +105,16 @@ test('過場動畫：videoAt 看最近一次標了 video 或 cg 的那一句', (
   assert.equal(videoAt(lines, 99), '');
   assert.equal(videoAt([], 0), '');
   assert.deepEqual(videoKeys(lines), ['a', 'b', 'c']);
+});
+
+test('過場動畫：翻到下一句會不會把底下的插圖收掉或換掉（影片還在播的話要先交給插圖）', () => {
+  const lines = [say({ video: 'a' }), say({ cg: '' }), say({ cg: 'x', video: 'b' }), say(), say({ cg: 'x' }), say({ cg: 'y' }), say()];
+  assert.deepEqual(
+    lines.map((_, i) => cgLeaves(lines, i)),
+    // 沒有插圖；沒有插圖；下一句沿用；下一句重寫同一張（只是把影片收掉）；下一句換成別張；下一句沿用；對話到此結束
+    [false, false, false, false, true, false, true],
+  );
+  assert.equal(cgLeaves([], 0), false);
 });
 
 test('過場動畫：劇本用到的每一段都有影片和聲音，每一段只用在一個地方，資料夾裡沒有多的', () => {

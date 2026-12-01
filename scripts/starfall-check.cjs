@@ -1071,11 +1071,12 @@ async function facesCheck(browser) {
       return { i: s.i, who: l.who, face: l.face ?? null, cg: s.cgKey, tex: s.portrait ? s.portrait.texture.key : null, w: s.portrait ? Math.round(s.portrait.displayWidth) : 0, h: s.portrait ? Math.round(s.portrait.displayHeight) : 0 };
     });
   const loaded = (keys) => page.waitForFunction((keys) => keys.every((k) => window.__sf.textures.exists(k)), keys, { timeout: 20000 }).then(() => true, () => false);
+  // 點到換句為止：字還在出的時候，第一下只是把整句顯示出來；過場動畫還在播、下一句要收掉插圖的時候，還要多一下（影片先交給插圖）
   const next = () =>
     page.evaluate(() => {
       const s = window.__sf.scene.getScene('SfDialogue');
-      s.advance();
-      s.advance();
+      const from = s.i;
+      for (let n = 0; n < 4 && s.i === from; n++) s.advance();
     });
 
   // 1. 第一關的開場：開機時沒有載表情的圖，對話開始才載
@@ -1654,6 +1655,13 @@ async function dlcCheck(browser) {
     ['s6_outro', 0, 'dlc_cg_terminal', 3, 'dlc_pt_voss_shaken'],
     ['s9_outro', 5, 'dlc_cg_2209', -1, null],
     ['s12_outro', 8, 'dlc_cg_names', -1, null],
+    // 2026-12-01 補的（OpenAI 畫的）：動畫播完接這一張；外傳 10、11 是動畫之後隔一句才換成插圖
+    ['s1_outro', 1, 'dlc_cg_frost', 4, 'pt_vey'],
+    ['s5_intro', 0, 'dlc_cg_ensign', 4, 'dlc_pt_okoro_smile'],
+    ['s7_intro', 0, 'dlc_cg_pickup', 5, 'dlc_pt_voss'],
+    ['s8_intro', 0, 'dlc_cg_lift', 4, 'dlc_pt_okoro'],
+    ['s10_intro', 2, 'dlc_cg_soup', 5, 'dlc_pt_voss_resolve'],
+    ['s11_intro', 2, 'dlc_cg_ridge', 4, 'dlc_pt_okoro'],
   ];
   for (const [id, at, key, off, tex] of CGS) {
     await page.evaluate((id) => {
@@ -1665,6 +1673,25 @@ async function dlcCheck(browser) {
     await page.waitForTimeout(300);
     let l = await cgGoto(at);
     ok(l.cg === key && l.alpha === 1 && l.tex === null, id + ' 的插圖出現在劇本標的那一句', l);
+    // 這一句有過場動畫的（播得了 H.264 的瀏覽器才看得到）：播得起來，播完淡出、接到底下這張插圖，還停在同一句
+    const clip = await page.evaluate(() => {
+      const d = window.__sf.scene.getScene('SfDialogue');
+      return document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"') !== '' ? d.videoKey : '';
+    });
+    if (clip) {
+      const played = await page
+        .waitForFunction(() => { const v = window.__sf.scene.getScene('SfDialogue').video; return !!v && v.alpha >= 0.99 && v.getCurrentTime() > 0.3; }, null, { timeout: 20000 })
+        .then(() => true, () => false);
+      ok(played, id + ' 的過場動畫 ' + clip + ' 播得起來');
+      await page.waitForTimeout(1200);
+      await page.screenshot({ path: path.join(OUT, 'dlc-' + key.slice(4).replace('_', '-') + '-video.png') });
+      const over = await page
+        .waitForFunction(() => { const d = window.__sf.scene.getScene('SfDialogue'); return !d.video && !!d.cg && d.cg.alpha >= 0.99; }, null, { timeout: 40000 })
+        .then(() => true, () => false);
+      l = await cgNow();
+      ok(over && l.i === at && l.cg === key, id + ' 的過場動畫播完，接到插圖', l);
+      await page.waitForTimeout(1100);
+    }
     await page.screenshot({ path: path.join(OUT, 'dlc-' + key.slice(4).replace('_', '-') + '.png') });
     if (off >= 0) {
       l = await cgGoto(off);
@@ -1673,6 +1700,26 @@ async function dlcCheck(browser) {
       l = await cgGoto((await cgNow()).n - 1);
       ok(l.i === l.n - 1 && l.cg === key, id + ' 的插圖留到這一段結束', l);
     }
+  }
+  // 後來補的那幾段過場動畫：標在劇本的哪一句、播得起來（播不了 H.264 的瀏覽器：放棄，對話照常）。
+  // 除了外傳 10、11 那兩段，底下都墊著插圖（上面那一輪查過播完會接上）
+  const h264 = await page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"') !== '');
+  for (const [id, at, key] of [['s1_outro', 1, 'dlc_cs_pod'], ['s5_intro', 0, 'dlc_cs_cutter'], ['s7_intro', 0, 'dlc_cs_chorus'], ['s8_intro', 0, 'dlc_cs_tunnel'], ['s10_intro', 0, 'dlc_cs_shelling'], ['s11_intro', 0, 'dlc_cs_fourth']]) {
+    await page.evaluate((id) => {
+      const g = window.__sf;
+      if (g.scene.isActive('SfDialogue')) g.scene.stop('SfDialogue');
+      void g.scene.getScene('SfBattle').say(id);
+    }, id);
+    await page.waitForFunction(() => window.__sf.scene.isActive('SfDialogue') && window.__sf.scene.getScene('SfDialogue').i === 0, null, { timeout: 15000 }).catch(() => undefined);
+    await page.waitForTimeout(300);
+    const l = await cgGoto(at);
+    const want = await page.evaluate(() => window.__sf.scene.getScene('SfDialogue').videoKey);
+    ok(l.i === at && want === key, id + ' 第 ' + (at + 1) + ' 句標的是 ' + key, { ...l, want });
+    const done = h264
+      ? await page.waitForFunction(() => { const v = window.__sf.scene.getScene('SfDialogue').video; return !!v && v.alpha >= 0.99 && v.getCurrentTime() > 0.3; }, null, { timeout: 20000 }).then(() => true, () => false)
+      : await page.waitForFunction(() => !window.__sf.scene.getScene('SfDialogue').video, null, { timeout: 20000 }).then(() => true, () => false);
+    ok(done, h264 ? key + ' 播得起來' : key + '：播不了的瀏覽器放棄了');
+    if (h264) await page.screenshot({ path: path.join(OUT, 'dlc-' + key.slice(7) + '-video.png') });
   }
   await page.evaluate(() => window.__sf.scene.stop('SfDialogue'));
 
@@ -1769,6 +1816,7 @@ async function videoCheck(browser) {
         muted: v && v.video ? v.video.muted : null,
         cover: v ? [Math.round(v.displayWidth), Math.round(v.displayHeight), Math.round(s.w), 720] : null,
         cg: s.cg ? s.cg.texture.key : null,
+        cgAlpha: s.cg ? Math.round(s.cg.alpha * 100) / 100 : 0,
         tex: s.portrait ? s.portrait.texture.key : null,
         strip: s.strip,
         boxH: Math.round(s.box.h),
@@ -1803,7 +1851,8 @@ async function videoCheck(browser) {
 
   // NO_H264=1：讓頁面以為這個瀏覽器播不了 H.264，在自己的電腦上也走得到 CI 走的那一半
   const extra = process.env.NO_H264 ? { init: () => { HTMLVideoElement.prototype.canPlayType = () => ''; } } : {};
-  // 1. 照劇本播：第一句是影片，第二句收掉；撬開維修艙那一句是影片蓋在插圖上，停在最後一格到艾可說完第一句
+  // 1. 照劇本播：第一句是影片，第二句收掉；撬開維修艙那一句是影片蓋在插圖上，下一句沿用；
+  //    影片還在播就要翻到收掉插圖的那一句：先交給底下的插圖，再點一下才翻
   let { ctx, page } = await open(browser, view, { stars: ALL_STARS, tips: ALL_TIPS }, extra);
   const h264 = await page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"') !== '');
   console.log(`     這個瀏覽器${h264 ? '播得了' : '播不了'} H.264`);
@@ -1831,6 +1880,16 @@ async function videoCheck(browser) {
     await page.screenshot({ path: path.join(OUT, 'video-b.png') });
     l = await goto(page, 5);
     ok(l.on && l.want === 'cs_m1_b' && l.tex === null, '下一句沿用同一段影片，不放立繪', l);
+    // 字出完之後再點一下（字還在出的時候，點一下只是把整句顯示出來）。下一句要收掉插圖，所以影片先淡出、露出底下的插圖，還停在這一句
+    await page.evaluate(() => {
+      const s = window.__sf.scene.getScene('SfDialogue');
+      if (s.shown < s.full.length) s.advance();
+      s.advance();
+    });
+    await page.waitForTimeout(1300);
+    l = await state(page);
+    ok(l.i === 5 && !l.on && l.want === 'cs_m1_b' && l.cg === 'cg_wake' && l.cgAlpha >= 0.99, '影片還在播就要翻到收掉插圖的那一句：先交給底下的插圖，停在同一句', l);
+    await page.screenshot({ path: path.join(OUT, 'video-b-cg.png') });
   } else {
     ok(await dropped(page), '播不了的瀏覽器：影片放棄了');
     l = await goto(page, 5);
@@ -1845,11 +1904,66 @@ async function videoCheck(browser) {
   await page.waitForFunction(() => !window.__sf.scene.isActive('SfDialogue'), null, { timeout: 15000 }).catch(() => undefined);
   ok(await page.evaluate(() => !window.__sf.scene.isActive('SfDialogue') && !window.__sf.scene.getScene('SfDialogue').video), '影片播到一半按「跳過」：對話結束，影片收掉');
   // 其他關卡開場的過場動畫：走到標了影片的那一句，確認標的是哪一段、播得起來（播不了的瀏覽器：會放棄、對話照常）
-  for (const [m, at, key] of [['m3', 0, 'cs_m3'], ['m4', 3, 'cs_m4'], ['m7', 0, 'cs_m7'], ['m9', 0, 'cs_m9'], ['m10', 5, 'cs_m10']]) {
+  for (const [m, at, key] of [['m2', 0, 'cs_m2'], ['m3', 0, 'cs_m3'], ['m4', 3, 'cs_m4'], ['m5', 0, 'cs_m5'], ['m7', 0, 'cs_m7'], ['m9', 0, 'cs_m9'], ['m10', 5, 'cs_m10']]) {
     await start(page, m);
     l = await goto(page, at);
     ok(l.i === at && l.want === key, `${m} 開場第 ${at + 1} 句標的是 ${key}`, l);
     ok(h264 ? await playing(page) : await dropped(page), h264 ? `${key} 播得起來` : `${key}：播不了的瀏覽器放棄了`);
+    await page.evaluate(() => window.__sf.scene.getScene('SfDialogue').skip());
+    await page.waitForFunction(() => !window.__sf.scene.isActive('SfDialogue'), null, { timeout: 15000 }).catch(() => undefined);
+  }
+  // 過關之後那一段的過場動畫（要打完才看得到）：進那一關、跳過開場，直接把結尾的對話叫出來，走到標了影片的那一句
+  for (const [m, id, at, key] of [['m6', 'm6_outro', 0, 'cs_m6'], ['m8', 'm8_outro', 0, 'cs_m8'], ['m11', 'm11_outro', 0, 'cs_m11_a'], ['m11', 'm11_outro', 2, 'cs_m11_b'], ['m12', 'm12_outro', 0, 'cs_m12']]) {
+    await start(page, m);
+    await page.evaluate(() => window.__sf.scene.getScene('SfDialogue').finish());
+    await page.waitForFunction(() => !window.__sf.scene.isActive('SfDialogue'), null, { timeout: 15000 }).catch(() => undefined);
+    await page.evaluate((id) => void window.__sf.scene.getScene('SfBattle').say(id), id);
+    await page.waitForFunction(() => window.__sf.scene.isActive('SfDialogue') && window.__sf.scene.getScene('SfDialogue').i === 0, null, { timeout: 15000 }).catch(() => undefined);
+    await page.waitForTimeout(300);
+    l = await goto(page, at);
+    ok(l.i === at && l.want === key, `${id} 第 ${at + 1} 句標的是 ${key}`, l);
+    ok(h264 ? await playing(page) : await dropped(page), h264 ? `${key} 播得起來` : `${key}：播不了的瀏覽器放棄了`);
+    await page.evaluate(() => window.__sf.scene.getScene('SfDialogue').finish());
+    await page.waitForFunction(() => !window.__sf.scene.isActive('SfDialogue'), null, { timeout: 15000 }).catch(() => undefined);
+  }
+  // 第 11 關結尾是動畫和插圖交錯：砲垂下去（動畫）→ 元帥在座艙裡（插圖）→「審判」走出來（動畫）→ 海爾的立繪
+  await start(page, 'm11');
+  await page.evaluate(() => window.__sf.scene.getScene('SfDialogue').finish());
+  await page.waitForFunction(() => !window.__sf.scene.isActive('SfDialogue'), null, { timeout: 15000 }).catch(() => undefined);
+  await page.evaluate(() => void window.__sf.scene.getScene('SfBattle').say('m11_outro'));
+  await page.waitForFunction(() => window.__sf.scene.isActive('SfDialogue') && window.__sf.scene.getScene('SfDialogue').i === 0, null, { timeout: 15000 }).catch(() => undefined);
+  await page.waitForTimeout(300);
+  await goto(page, 1);
+  await page.waitForFunction(() => { const s = window.__sf.scene.getScene('SfDialogue'); return !s.video && !!s.cg && s.cg.alpha >= 0.99; }, null, { timeout: 20000 }).catch(() => undefined);
+  l = await state(page);
+  ok(l.i === 1 && !l.on && l.want === '' && l.cg === 'cg_marshal' && l.cgAlpha >= 0.99 && l.tex === null, '第 11 關結尾第二句：第一段動畫收掉，換成元帥那張插圖', l);
+  await page.screenshot({ path: path.join(OUT, 'video-m11-cg.png') });
+  l = await goto(page, 2);
+  if (h264) ok(await playing(page), '第三句：第二段動畫播得起來');
+  await page.waitForTimeout(700);
+  l = await state(page);
+  ok(l.i === 2 && l.want === 'cs_m11_b' && l.cg === null && l.on === h264, '第三句：插圖收掉，畫面是第二段動畫（播不了的瀏覽器：只收掉插圖）', l);
+  if (h264) await page.screenshot({ path: path.join(OUT, 'video-m11-b.png') });
+  l = await goto(page, 3);
+  ok(!l.on && l.want === '' && l.cg === null && l.tex === 'pt_hale_shaken', '最後一句：動畫收掉，海爾的立繪回來', l);
+  await page.evaluate(() => window.__sf.scene.getScene('SfDialogue').finish());
+  await page.waitForFunction(() => !window.__sf.scene.isActive('SfDialogue'), null, { timeout: 15000 }).catch(() => undefined);
+  if (h264) {
+    // 影片播完：自己淡出、接到底下的插圖；同一段不會再播一次，下一句是平常有插圖的樣子，再下一句劇本把插圖收掉
+    await start(page, 'm10');
+    await goto(page, 5);
+    ok(await playing(page), 'cs_m10 開始播了（等它播完）');
+    const over = await page
+      .waitForFunction(() => { const s = window.__sf.scene.getScene('SfDialogue'); return !s.video && !!s.cg && s.cg.alpha >= 0.99; }, null, { timeout: 40000 })
+      .then(() => true, () => false);
+    l = await state(page);
+    ok(over && l.i === 5 && l.want === 'cs_m10' && l.cg === 'cg_landing', '影片播完：淡出，接到底下的插圖，停在同一句', l);
+    await page.waitForTimeout(1100);
+    await page.screenshot({ path: path.join(OUT, 'video-handover.png') });
+    l = await goto(page, 6);
+    ok(l.i === 6 && !l.on && l.want === 'cs_m10' && l.cg === 'cg_landing' && l.tex === null && !l.strip && l.boxH > 150, '下一句：插圖留著，同一段影片不會再播，對話框是平常的大框', l);
+    l = await goto(page, 7);
+    ok(l.i === 7 && l.want === '' && l.cg === null && l.tex !== null, '劇本收掉的那一句：插圖收掉，立繪回來', l);
     await page.evaluate(() => window.__sf.scene.getScene('SfDialogue').skip());
     await page.waitForFunction(() => !window.__sf.scene.isActive('SfDialogue'), null, { timeout: 15000 }).catch(() => undefined);
   }

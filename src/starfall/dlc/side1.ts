@@ -420,10 +420,10 @@ const story: Record<string, Line[]> = {
   ],
   s1_outro: [
     { who: 'dietz', face: 'stunned', zh: '清乾淨了。……中尉，那台工蜂拖的是什麼？', en: 'Clear. ...Lieutenant, what was that Worker dragging?' },
-    { who: 'sys', zh: '（一具冬眠艙，艙蓋上結著新的霜。裡面是個拾荒隊的女孩，睫毛上還有雪。）', en: '(A sleep capsule, its lid rimed with fresh frost. Inside is a salvager girl with snow still on her lashes.)' },
+    { who: 'sys', zh: '（一具冬眠艙，艙蓋上結著新的霜。裡面是個拾荒隊的女孩，睫毛上還有雪。）', en: '(A sleep capsule, its lid rimed with fresh frost. Inside is a salvager girl with snow still on her lashes.)', video: 'dlc_cs_pod', cg: 'dlc_cg_frost' },
     { who: 'lin', zh: '她還有心跳。很慢，可是有。', en: "She has a heartbeat. Slow, but it's there." },
     { who: 'okoro', zh: '它們不是在殺人。是在……收人。', en: "They aren't killing people. They're... collecting them." },
-    { who: 'vey', zh: '少校，四號小隊回報。巢已清除。另外我們找到一個被帶走的人 —— 活的，凍在冬眠艙裡。', en: 'Major, Fourth Squad reporting. Nest cleared. We also found one of the people who were taken. Alive, frozen in a sleep capsule.' },
+    { who: 'vey', zh: '少校，四號小隊回報。巢已清除。另外我們找到一個被帶走的人 —— 活的，凍在冬眠艙裡。', en: 'Major, Fourth Squad reporting. Nest cleared. We also found one of the people who were taken. Alive, frozen in a sleep capsule.', cg: '' },
     { who: 'hale', zh: '知道了。把艙帶回來。報告裡不用寫她是活的。', en: 'Understood. Bring the capsule in. Your report need not say she is alive.' },
     { who: 'vey', face: 'guilt', zh: '……少校？', en: '...Major?' },
     { who: 'hale', zh: '明天 0600 有新命令，中尉。我們要去 C-7。', en: 'New orders at 0600 tomorrow, Lieutenant. We are going to C-7.' },

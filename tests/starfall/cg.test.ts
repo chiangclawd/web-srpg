@@ -70,7 +70,7 @@ test('插圖：寬螢幕上要留哪一段，寫的都是用得到的圖', () =>
 });
 
 test('插圖：圖都在，大小跟主視覺一樣', async () => {
-  assert.equal(used.length, 9);
+  assert.equal(used.length, 13);
   for (const key of used) {
     const file = `${ASSETS}/${key}.webp`;
     assert.ok(fs.existsSync(file), `缺 ${file}`);

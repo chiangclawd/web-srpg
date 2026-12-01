@@ -60,5 +60,35 @@
       { "img": "pt_varga", "use": "the woman who stands in front of the mech" },
       { "img": "pt_echo", "use": "the small white drone shell the girl holds up" }
     ]
+  },
+  "evac": {
+    "refs": [
+      { "img": "title", "use": "the art style, and the exact designs of the white-and-orange mech and the yellow mech" },
+      { "img": "cg_ending", "use": "how people are drawn in this game's illustrations" },
+      { "img": "cg_reunion", "use": "how people's faces and clothes are drawn up close" }
+    ]
+  },
+  "charges": {
+    "refs": [
+      { "img": "title", "use": "the key art: the art style and the proportions of mechs" },
+      { "img": "bg_bay", "use": "the place: the sleep bay with its walls of pods" },
+      { "img": "cg_reunion", "use": "how people are drawn in this game's illustrations, and the look of the sleep pods up close" },
+      { "img": "unit:arbiter", "use": "the white command mech with crimson and gold trim" }
+    ]
+  },
+  "boarding": {
+    "refs": [
+      { "img": "title", "use": "the key art: the art style (linework and shading) and the proportions of machines" },
+      { "img": "cg_ending", "use": "how people are drawn in this game's illustrations" },
+      { "img": "unit:gatekeeper", "use": "the shape of the towering machine at the gate (in this picture it is brand new: white and pale gold, with a warm white eye)" }
+    ]
+  },
+  "marshal": {
+    "refs": [
+      { "img": "title", "use": "the key art: the art style, the white-and-orange mech, the yellow mech and the ringed planet" },
+      { "img": "pt_varga", "use": "the woman in the pilot's seat" },
+      { "img": "cg_tribunal", "use": "how she is drawn in this game's illustrations, and the frozen landing field" },
+      { "img": "bg_field", "use": "the place seen through the canopy: the frozen plain" }
+    ]
   }
 }

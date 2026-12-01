@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import sharp from 'sharp';
 import { DLC_ART, imageUrl, musicUrl, videoSoundUrl, videoUrl } from '../../src/starfall/assets';
 import { MISSIONS } from '../../src/starfall/data/missions';
-import { CG_FOCUS, FACES, SPEAKERS, STORY, cgAt, cgKeys, closingCg, portraitKey, videoKeys } from '../../src/starfall/data/story';
+import { CG_FOCUS, FACES, SPEAKERS, STORY, cgAt, cgKeys, closingCg, portraitKey, videoAt, videoKeys } from '../../src/starfall/data/story';
 import type { Speaker } from '../../src/starfall/data/story';
 import { SIDE_MISSIONS, SIDE_PORTRAITS, SIDE_STORY } from '../../src/starfall/dlc';
 import { DLC_DIR, dlcFiles, publicFiles } from '../../scripts/starfall-offline.mjs';
@@ -85,7 +85,8 @@ test('外傳美術：主線不用外傳的素材', () => {
 test('外傳美術：插圖只蓋幾句話就收掉，只有每一段的結尾可以留到最後', () => {
   for (const [id, lines] of Object.entries(SIDE_STORY)) {
     lines.forEach((l, i) => {
-      if (l.cg === '') assert.ok(i > 0 && cgAt(lines, i - 1), `${id} 第 ${i + 1} 句收掉插圖，但那時候畫面上沒有插圖`);
+      // 空字串是把畫面收掉：前一句要有插圖，或是有過場動畫（沒有插圖墊底的動畫也是這樣收）
+      if (l.cg === '') assert.ok(i > 0 && (cgAt(lines, i - 1) || videoAt(lines, i - 1)), `${id} 第 ${i + 1} 句收掉插圖，但那時候畫面上沒有插圖也沒有過場動畫`);
       if (l.cg) assert.ok(isDlc(l.cg), `${id} 第 ${i + 1} 句用的是主線的插圖`);
     });
     // 留到最後的只能出現在過關後的那一段
@@ -111,8 +112,12 @@ test('外傳美術：生成用的清單都有提示詞，參考圖都找得到',
     assert.ok(fs.existsSync(`${PROMPTS}/cg_${name}.txt`), `${name} 沒有場面`);
     for (const r of s.refs) {
       if (r.img.startsWith('unit:')) assert.ok(codex[r.img.slice(5)], `${name} 的參考圖 ${r.img} 不在圖鑑裡`);
-      // 外傳自己的立繪（要先生成）或主線現有的圖
-      else assert.ok(r.img.replace(/^pt_/, '') in portraits || fs.existsSync(`public/assets/starfall/${r.img}.webp`), `${name} 的參考圖 ${r.img} 不存在`);
+      // 外傳自己的立繪（要先生成）、主線現有的圖，或外傳已經做好的插圖（後來補的那幾張拿它來對小隊的人和機體）
+      else
+        assert.ok(
+          r.img.replace(/^pt_/, '') in portraits || fs.existsSync(`public/assets/starfall/${r.img}.webp`) || fs.existsSync(`public/assets/starfall-dlc/${r.img}.webp`),
+          `${name} 的參考圖 ${r.img} 不存在`,
+        );
     }
   }
   for (const t of DLC_TRACKS) assert.ok(fs.existsSync(`${PROMPTS}/music_${t}.txt`), `${t} 沒有提示詞`);

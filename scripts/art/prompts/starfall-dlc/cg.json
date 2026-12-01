@@ -55,5 +55,64 @@
       { "img": "unit:lancer", "use": "the two rifle mechs" },
       { "img": "unit:breacher", "use": "the lean close-combat mech" }
     ]
+  },
+  "frost": {
+    "refs": [
+      { "img": "title", "use": "the key art: the art style and the ringed planet" },
+      { "img": "cg_names", "use": "the squad as drawn in this game: its pilots, and their mechs (the heavy mech with the tower shield and the two rifle mechs)" },
+      { "img": "cg_reunion", "use": "how people's faces are drawn up close, and the look of a sleep pod" },
+      { "img": "pt_lin", "use": "the young soldier kneeling at the pod" },
+      { "img": "pt_okoro", "use": "the big man with the grey moustache" },
+      { "img": "pt_dietz", "use": "the lanky man with the orange scarf" }
+    ]
+  },
+  "ensign": {
+    "refs": [
+      { "img": "title", "use": "the key art: the art style and the proportions of mechs" },
+      { "img": "cg_names", "use": "the squad as drawn in this game: its pilots and their mechs, including the lean close-combat mech" },
+      { "img": "cg_platform", "use": "the place: the ice tunnel braced with starship plating, and the tram track" },
+      { "img": "pt_voss", "use": "the young officer who salutes" },
+      { "img": "pt_okoro", "use": "the big man with the grey moustache" },
+      { "img": "pt_dietz", "use": "the lanky man with the orange scarf" }
+    ]
+  },
+  "pickup": {
+    "refs": [
+      { "img": "title", "use": "the key art: the art style and the proportions of mechs" },
+      { "img": "bg_bay", "use": "the place: the sleep bay with its walls of pods" },
+      { "img": "cg_names", "use": "how the big man and the heavy mech with the tower shield are drawn in this game" },
+      { "img": "pt_hale", "use": "the wounded officer sitting at the foot of his mech" },
+      { "img": "pt_okoro", "use": "the big man who holds out a hand" },
+      { "img": "unit:arbiter", "use": "the kneeling white command mech" }
+    ]
+  },
+  "lift": {
+    "refs": [
+      { "img": "title", "use": "the key art: the art style, and the designs of the white-and-orange mech, the yellow mech and the navy sniper mech" },
+      { "img": "cg_keel", "use": "the place: the main keel with its dark girders and teal light; the same squad of four mechs is seen in it from behind" },
+      { "img": "cg_core", "use": "how a cockpit and its pilot are drawn in this game" },
+      { "img": "pt_hale", "use": "the officer in the pilot's seat" }
+    ]
+  },
+  "soup": {
+    "refs": [
+      { "img": "title", "use": "the key art: the art style (linework and shading)" },
+      { "img": "cg_names", "use": "the four soldiers as drawn in this game, and their mechs" },
+      { "img": "cg_ending", "use": "how ordinary people are drawn in this game's illustrations" },
+      { "img": "pt_dietz", "use": "the lanky man with the orange scarf" },
+      { "img": "pt_voss", "use": "the young man with glasses and the white shoulder cape" },
+      { "img": "pt_okoro", "use": "the big man with the grey moustache" }
+    ]
+  },
+  "ridge": {
+    "crop": { "top": 0.12 },
+    "refs": [
+      { "img": "title", "use": "the key art: the art style, the frozen plain and the ringed planet" },
+      { "img": "cg_names", "use": "the four pilots as drawn in this game, and their mechs" },
+      { "img": "pt_lin", "use": "the young woman with the binoculars" },
+      { "img": "pt_voss", "use": "the young man with glasses and the white shoulder cape" },
+      { "img": "unit:thunderer", "use": "the siege gun" },
+      { "img": "unit:projector", "use": "the shield generator beside the gun" }
+    ]
   }
 }

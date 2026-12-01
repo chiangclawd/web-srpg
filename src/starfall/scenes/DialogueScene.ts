@@ -1,17 +1,24 @@
 // 對話演出：立繪 + 對話框，逐字顯示；點一下顯示整句 / 下一句，右上角可以跳過。
-// 劇本標了的句子會換成全螢幕插圖，或播一段過場動畫（影片鋪在插圖上面，播不了就看到插圖）
+// 劇本標了的句子會換成全螢幕插圖，或播一段過場動畫。動畫和插圖是接著用的：影片鋪在插圖上面，播完淡出、接到那張插圖
+// （播不了的時候看到的就是插圖）
 import Phaser from 'phaser';
 import { COL, VIEW_H, addText, setupCamera, uiZoom, viewW } from '../config';
 import { imageUrl, videoSoundUrl, videoUrl } from '../assets';
 import { music, playClip, sfx } from '../audio';
 import { L, T } from '../i18n';
-import { CG_FOCUS, SPEAKERS, cgAt, cgKeys, closingCg, portraitKey, videoAt } from '../data/story';
+import { CG_FOCUS, SPEAKERS, cgAt, cgKeys, cgLeaves, closingCg, portraitKey, videoAt } from '../data/story';
 import type { Line } from '../data/story';
 import { save } from '../save';
 import { Button, drawPanel } from '../view/ui';
 
 /** 影片等多久（真實時間，毫秒）還沒開始播就放棄 */
 const VIDEO_WAIT = 4000;
+/** 影片交給底下的插圖：淡出多久（毫秒） */
+const HAND_OVER = 900;
+/** 換句的時候收掉影片：淡出多久（毫秒） */
+const DROP_FADE = 400;
+/** 這一句有影片要播的時候，插圖晚這麼久才開始淡入：影片通常在這之前就蓋上來了，插圖不會搶先露出來 */
+const CG_WAIT = 400;
 
 let h264: boolean | null = null;
 /**
@@ -48,9 +55,11 @@ export class DialogueScene extends Phaser.Scene {
    */
   private video: Phaser.GameObjects.Video | null = null;
   private videoKey = '';
+  /** 影片播完了、停在最後一格。底下有插圖就交給插圖（settle）；沒有就一直停著 */
+  private videoOver = false;
   /** 重排（視窗比例變了）的時候正在畫面上的那一段：不重播，留底下的插圖 */
   private videoSeen = '';
-  private videoSound: (() => void) | null = null;
+  private videoSound: ((fade?: number) => void) | null = null;
   /** 取消「等太久就放棄」的計時 */
   private videoWatch: (() => void) | null = null;
   /** 這一句的對話框是不是縮成字幕的樣子（過場動畫在播）。瀏覽器檢查會看 */
@@ -80,6 +89,7 @@ export class DialogueScene extends Phaser.Scene {
     this.cgKey = '';
     this.video = null;
     this.videoKey = '';
+    this.videoOver = false;
     this.videoSound = null;
     this.videoWatch = null;
     this.videoSeen = data.at !== undefined ? videoAt(data.lines, this.i) : '';
@@ -121,7 +131,11 @@ export class DialogueScene extends Phaser.Scene {
       for (const k of need) this.load.image(k, imageUrl(k));
       this.load.on(Phaser.Loader.Events.FILE_COMPLETE, (key: string) => {
         if (this.portrait && key === portraitKey(this.lines[this.i])) this.portrait.setTexture(key);
-        if (key === this.cgKey) this.syncCg(false);
+        if (key === this.cgKey) {
+          this.syncCg(false);
+          // 影片已經播完、在等這張圖
+          this.settle();
+        }
       });
       this.load.start();
     }
@@ -138,8 +152,9 @@ export class DialogueScene extends Phaser.Scene {
   private show(): void {
     const line = this.lines[this.i];
     const sp = SPEAKERS[line.who];
-    this.syncCg(false);
+    // 先看影片：這一句有影片要播的話，插圖晚一點才淡入（syncCg）
     this.syncVideo();
+    this.syncCg(false);
     if (line.music) music(line.music);
     // 旁白用淡色斜體，跟角色說的話區分
     const narr = line.who === 'sys';
@@ -201,7 +216,9 @@ export class DialogueScene extends Phaser.Scene {
     const th = this.text.height;
     this.text.setText(this.full.slice(0, this.shown));
     const strip = !!this.video;
-    const w = strip ? Phaser.Math.Clamp(tw + 260, Math.min(460, this.boxW), this.boxW) : this.boxW;
+    // 字幕條的字是置中的：兩邊各留得下右下角那個提示的寬度，句尾才不會跟它疊在一起
+    const side = Math.max(130, this.hint.width + 34);
+    const w = strip ? Phaser.Math.Clamp(tw + side * 2, Math.min(460, this.boxW), this.boxW) : this.boxW;
     const h = strip ? th + 30 : this.boxH;
     const x = (this.w - w) / 2;
     const y = VIEW_H - h - (strip ? 10 : 14);
@@ -236,23 +253,26 @@ export class DialogueScene extends Phaser.Scene {
       if (instant) old?.destroy();
       else {
         im.setAlpha(0);
-        this.tweens.add({ targets: im, alpha: 1, duration: 900, onComplete: () => old?.destroy() });
+        this.tweens.add({ targets: im, alpha: 1, duration: 900, delay: this.video ? CG_WAIT : 0, onComplete: () => old?.destroy() });
       }
     } else if (old) {
       if (instant) old.destroy();
-      else this.tweens.add({ targets: old, alpha: 0, duration: 500, onComplete: () => old.destroy() });
+      // 這一句換成過場動畫（插圖收掉、影片接上）：等影片蓋上來再淡，中間才不會露出底下的戰場
+      else this.tweens.add({ targets: old, alpha: 0, duration: 500, delay: this.video ? CG_WAIT : 0, onComplete: () => old.destroy() });
     }
   }
 
   /**
-   * 過場動畫：照劇本這一句該有的那一段播、換掉或收掉（videoAt）。鋪在插圖上面，播完停在最後一格。
+   * 過場動畫：照劇本這一句該有的那一段播、換掉或收掉（videoAt）。鋪在插圖上面，播完交給底下的插圖（handOver）；
+   * 底下沒有插圖就停在最後一格。
    * 影片沒有聲音軌（手機才肯不經點擊就播），聲音是另一個檔，走音效的音量。
    * 瀏覽器不支援這種影片就不播；四秒內沒有開始播也放棄。放棄的那一段不再試，畫面就是底下的插圖。
    */
   private syncVideo(): void {
     const want = save().cutscenes ? videoAt(this.lines, this.i) : '';
     if (want === this.videoKey) return;
-    this.dropVideo();
+    // 換句的時候是淡出：底下的插圖要留的話就露出來，要收的話兩個一起淡掉
+    this.dropVideo(true);
     this.videoKey = want;
     if (!want || want === this.videoSeen || !canPlayVideo()) return;
     const v = this.add.video(this.w / 2, VIEW_H / 2).setDepth(0.6).setAlpha(0);
@@ -266,6 +286,11 @@ export class DialogueScene extends Phaser.Scene {
     v.once(Phaser.GameObjects.Events.VIDEO_ERROR, fail);
     v.once(Phaser.GameObjects.Events.VIDEO_UNSUPPORTED, fail);
     v.once(Phaser.GameObjects.Events.VIDEO_LOCKED, fail);
+    v.once(Phaser.GameObjects.Events.VIDEO_COMPLETE, () => {
+      if (this.video !== v) return;
+      this.videoOver = true;
+      this.settle();
+    });
     v.once(Phaser.GameObjects.Events.VIDEO_CREATED, (_v: unknown, width: number, height: number) => {
       // 跟插圖一樣鋪滿畫面；比畫面高的時候照 CG_FOCUS 決定留哪一段
       v.setScale(Math.max(this.w / width, VIEW_H / height));
@@ -291,13 +316,46 @@ export class DialogueScene extends Phaser.Scene {
     this.videoWatch = () => window.clearTimeout(timer);
   }
 
-  private dropVideo(): void {
+  /** 影片播完了、底下的插圖也在畫面上：交給插圖。兩個條件哪一個後到，就由哪一邊來叫 */
+  private settle(): void {
+    if (this.videoOver && this.cgUnder()) this.handOver();
+  }
+
+  /** 影片底下是不是墊著劇本這一句要的那張插圖（圖還沒載好的時候不算） */
+  private cgUnder(): boolean {
+    return !!this.cgKey && this.cg?.texture.key === this.cgKey;
+  }
+
+  /**
+   * 過場動畫交給底下的插圖：影片淡出，插圖露出來，之後的句子就是平常有插圖的樣子。videoKey 留著，同一段不會再播一次。
+   * 影片播完的時候自己交（settle）；還在播、玩家就要翻到把插圖收掉的那一句，也先交（advance）。
+   * 這一句的對話框維持字幕的樣子，下一句才換回大框：畫面在變的時候，框不要跟著跳。
+   */
+  private handOver(): void {
+    const v = this.video;
+    if (!v) return;
     this.videoWatch?.();
     this.videoWatch = null;
-    this.videoSound?.();
+    // 播完的時候聲音本來就結束了；提早交的話，聲音跟著畫面一起收
+    this.videoSound?.(HAND_OVER);
     this.videoSound = null;
-    this.video?.destroy();
+    this.videoOver = false;
     this.video = null;
+    this.tweens.add({ targets: v, alpha: 0, duration: HAND_OVER, onComplete: () => v.destroy() });
+  }
+
+  /** 收掉影片和它的聲音。fade：淡出（換句的時候）；不然是當場拿掉（播不了、對話結束） */
+  private dropVideo(fade = false): void {
+    this.videoWatch?.();
+    this.videoWatch = null;
+    this.videoSound?.(fade ? DROP_FADE : 0);
+    this.videoSound = null;
+    this.videoOver = false;
+    const v = this.video;
+    this.video = null;
+    if (!v) return;
+    if (fade && v.alpha > 0) this.tweens.add({ targets: v, alpha: 0, duration: DROP_FADE, onComplete: () => v.destroy() });
+    else v.destroy();
   }
 
   private advance(): void {
@@ -305,6 +363,12 @@ export class DialogueScene extends Phaser.Scene {
       this.shown = this.full.length;
       this.text.setText(this.full);
       this.timer?.remove();
+      return;
+    }
+    // 影片還在播，下一句就要把底下那張插圖收掉或換掉：先交給插圖、停在這一句，再點一下才翻。
+    // 這樣不管玩家點得多快，動畫後面的那張插圖都會露一次面
+    if (this.video && this.video.alpha > 0 && this.cgUnder() && cgLeaves(this.lines, this.i)) {
+      this.handOver();
       return;
     }
     this.i++;

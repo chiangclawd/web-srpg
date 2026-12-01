@@ -1,0 +1,187 @@
+{
+  "cs_m11_a": {
+    "frames": [
+      0,
+      83
+    ],
+    "crf": 25,
+    "beds": [
+      [
+        "sfx/amb_wind.wav",
+        0.5,
+        0
+      ]
+    ],
+    "split": true,
+    "cues": [
+      [
+        0.66,
+        "sfx/boom.m4a",
+        0.8
+      ],
+      [
+        0.7,
+        "sfx/hit.m4a",
+        0.5
+      ],
+      [
+        1.0,
+        "sfx/stun.m4a",
+        0.38
+      ],
+      [
+        1.55,
+        "sfx/boom.m4a",
+        0.3
+      ]
+    ]
+  },
+  "cs_m11_b": {
+    "frames": [
+      84,
+      203
+    ],
+    "crf": 25,
+    "beds": [
+      [
+        "sfx/amb_wind.wav",
+        0.4,
+        0
+      ],
+      [
+        "sfx/amb_hum.wav",
+        0.28,
+        0
+      ]
+    ],
+    "split": true,
+    "cues": [
+      [
+        0.25,
+        "sfx/alert.m4a",
+        0.26
+      ],
+      [
+        2.4,
+        "sfx/boom.m4a",
+        0.6
+      ],
+      [
+        2.45,
+        "sfx/hit.m4a",
+        0.36
+      ],
+      [
+        3.0,
+        "sfx/step.m4a",
+        0.7
+      ],
+      [
+        3.02,
+        "sfx/boom.m4a",
+        0.16
+      ],
+      [
+        3.75,
+        "sfx/step.m4a",
+        0.7
+      ],
+      [
+        3.77,
+        "sfx/boom.m4a",
+        0.16
+      ],
+      [
+        4.5,
+        "sfx/step.m4a",
+        0.7
+      ],
+      [
+        4.52,
+        "sfx/boom.m4a",
+        0.16
+      ]
+    ]
+  },
+  "cs_m11_preview": {
+    "frames": [
+      0,
+      203
+    ],
+    "crf": 21,
+    "beds": [
+      [
+        "sfx/amb_wind.wav",
+        0.45,
+        0
+      ]
+    ],
+    "cues": [
+      [
+        0.66,
+        "sfx/boom.m4a",
+        0.8
+      ],
+      [
+        0.7,
+        "sfx/hit.m4a",
+        0.5
+      ],
+      [
+        1.0,
+        "sfx/stun.m4a",
+        0.38
+      ],
+      [
+        1.55,
+        "sfx/boom.m4a",
+        0.3
+      ],
+      [
+        3.75,
+        "sfx/alert.m4a",
+        0.26
+      ],
+      [
+        5.9,
+        "sfx/boom.m4a",
+        0.6
+      ],
+      [
+        5.95,
+        "sfx/hit.m4a",
+        0.36
+      ],
+      [
+        6.5,
+        "sfx/step.m4a",
+        0.7
+      ],
+      [
+        6.52,
+        "sfx/boom.m4a",
+        0.16
+      ],
+      [
+        7.25,
+        "sfx/step.m4a",
+        0.7
+      ],
+      [
+        7.27,
+        "sfx/boom.m4a",
+        0.16
+      ],
+      [
+        8.0,
+        "sfx/step.m4a",
+        0.7
+      ],
+      [
+        8.02,
+        "sfx/boom.m4a",
+        0.16
+      ]
+    ]
+  }
+}

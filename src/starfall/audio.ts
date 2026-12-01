@@ -70,11 +70,13 @@ function sample(name: string): boolean {
 
 /**
  * 過場動畫的聲音：抓一個音檔、解碼，走音效的音量播一次。at 回傳影片現在播到第幾秒，聲音就從那裡接上（檔案抓得慢也對得上畫面）。
- * 回傳停掉它的函式；還沒抓完就停也可以。抓不到、解不開（有些瀏覽器不支援 AAC）就是沒有聲音，不影響影片。
+ * 回傳停掉它的函式（可以給淡出的毫秒數：影片淡出的時候聲音跟著收，不是一刀切斷）；還沒抓完就停也可以。
+ * 抓不到、解不開（有些瀏覽器不支援 AAC）就是沒有聲音，不影響影片。
  */
-export function playClip(url: string, at: () => number = () => 0): () => void {
+export function playClip(url: string, at: () => number = () => 0): (fade?: number) => void {
   const a = ac();
   let src: AudioBufferSourceNode | null = null;
+  let gain: GainNode | null = null;
   let stopped = false;
   if (a && master && save().sfx > 0) {
     fetch(url)
@@ -85,15 +87,22 @@ export function playClip(url: string, at: () => number = () => 0): () => void {
         if (stopped || !master || from >= buf.duration) return;
         src = a.createBufferSource();
         src.buffer = buf;
-        src.connect(master);
+        gain = a.createGain();
+        src.connect(gain);
+        gain.connect(master);
         src.start(0, from);
       })
       .catch(() => undefined);
   }
-  return () => {
+  return (fade = 0) => {
     stopped = true;
     try {
-      src?.stop();
+      if (a && src && gain && fade > 0) {
+        const end = a.currentTime + fade / 1000;
+        gain.gain.setValueAtTime(gain.gain.value, a.currentTime);
+        gain.gain.linearRampToValueAtTime(0, end);
+        src.stop(end);
+      } else src?.stop();
     } catch {
       // 已經播完了
     }
