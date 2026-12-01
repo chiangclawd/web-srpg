@@ -1,0 +1,63 @@
+{
+  "cs_ending": {
+    "frames": [
+      0,
+      167
+    ],
+    "crf": 25,
+    "beds": [
+      [
+        "sfx/amb_wind.wav",
+        0.32,
+        0
+      ]
+    ],
+    "split": true,
+    "every": [
+      [
+        "sfx/step.m4a",
+        0.14,
+        0.2,
+        6.8,
+        0.52
+      ],
+      [
+        "sfx/step.m4a",
+        0.1,
+        0.46,
+        6.8,
+        0.52
+      ]
+    ]
+  },
+  "cs_ending_preview": {
+    "frames": [
+      0,
+      167
+    ],
+    "crf": 21,
+    "beds": [
+      [
+        "sfx/amb_wind.wav",
+        0.32,
+        0
+      ]
+    ],
+    "every": [
+      [
+        "sfx/step.m4a",
+        0.14,
+        0.2,
+        6.8,
+        0.52
+      ],
+      [
+        "sfx/step.m4a",
+        0.1,
+        0.46,
+        6.8,
+        0.52
+      ]
+    ]
+  }
+}

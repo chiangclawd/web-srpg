@@ -1,0 +1,23 @@
+{
+  "cs_m9": {
+    "frames": [0, 167],
+    "split": true,
+    "crf": 25,
+    "beds": [["sfx/amb_hum.wav", 0.5, 0]],
+    "cues": [
+      [4.3, "sfx/alert.m4a", 0.45],
+      [4.38, "sfx/stun.m4a", 0.3],
+      [4.5, "sfx/boom.m4a", 0.28]
+    ]
+  },
+  "cs_m9_preview": {
+    "frames": [0, 167],
+    "crf": 21,
+    "beds": [["sfx/amb_hum.wav", 0.5, 0]],
+    "cues": [
+      [4.3, "sfx/alert.m4a", 0.45],
+      [4.38, "sfx/stun.m4a", 0.3],
+      [4.5, "sfx/boom.m4a", 0.28]
+    ]
+  }
+}

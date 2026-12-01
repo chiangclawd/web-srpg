@@ -440,7 +440,7 @@ const story: Record<string, Line[]> = {
     { who: 'vey', face: 'shout', zh: '槍騎兵回防。奧科羅，你繼續往前頂。', en: 'Lancers, fall back and cover it. Okoro, keep pushing.' },
   ],
   s2_outro: [
-    { who: 'sys', zh: '（閘門打開。門後是一道峽谷，兩側的艙從腳邊一路排到看不見的地方，大半亮著燈。）', en: '(The gate opens on a canyon. Pods line both walls from their feet to where the dark begins, and most of them are lit.)', cg: 'dlc_cg_gate' },
+    { who: 'sys', zh: '（閘門打開。門後是一道峽谷，兩側的艙從腳邊一路排到看不見的地方，大半亮著燈。）', en: '(The gate opens on a canyon. Pods line both walls from their feet to where the dark begins, and most of them are lit.)', cg: 'dlc_cg_gate', video: 'dlc_cs_gate' },
     { who: 'dietz', zh: '……三千個。', en: '...Three thousand of them.' },
     { who: 'lin', zh: '亮著燈的，是裡面有人的。對不對，中尉？', en: "The lit ones have people in them. Don't they, Lieutenant?" },
     { who: 'vey', face: 'guilt', zh: '「內容物」。', en: "'Contents.'", cg: '' },
@@ -496,7 +496,7 @@ const story: Record<string, Line[]> = {
     { who: 'hale', zh: '我知道。命令照舊。', en: 'I know. The order stands.' },
   ],
   s4_outro: [
-    { who: 'sys', zh: '（電車的門打開。林的槍騎兵停在月台上，槍口朝下，沒有上車。）', en: "(The tram doors open. Lin's Lancer stops on the platform with its rifle lowered. She does not board.)", cg: 'dlc_cg_platform' },
+    { who: 'sys', zh: '（電車的門打開。林的槍騎兵停在月台上，槍口朝下，沒有上車。）', en: "(The tram doors open. Lin's Lancer stops on the platform with its rifle lowered. She does not board.)", cg: 'dlc_cg_platform', video: 'dlc_cs_platform' },
     { who: 'lin', zh: '我留下。總要有人告訴少校妳往哪裡走 —— 我會指錯方向。', en: "I'm staying. Somebody has to tell the Major which way you went. I'll point the wrong way." },
     { who: 'lin', zh: '幫我看一眼我妹妹，中尉。她叫米拉，在燈塔站的發電機房。', en: 'Look in on my sister for me, Lieutenant. Her name is Mira. She works the generator room at Lantern Station.' },
     { who: 'vey', face: 'smile', zh: '米拉・林。我記住了。', en: "Mira Lin. I'll remember." },

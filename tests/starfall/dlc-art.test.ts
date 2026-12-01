@@ -1,4 +1,4 @@
-// 外傳（DLC）自己的美術：立繪、插圖、配樂。
+// 外傳（DLC）自己的美術：立繪、插圖、配樂、過場動畫。
 // - 放在 public/assets/starfall-dlc/，名字一律 dlc_ 開頭；公開版的離線清單不收那個資料夾；
 // - 劇本、任務、角色用到的 dlc_ 素材，檔案都在、大小對；主線不用外傳的素材；
 // - 生成用的清單（scripts/art/prompts/starfall-dlc/）跟提示詞、參考圖對得上。
@@ -6,9 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import sharp from 'sharp';
-import { DLC_ART, imageUrl, musicUrl } from '../../src/starfall/assets';
+import { DLC_ART, imageUrl, musicUrl, videoSoundUrl, videoUrl } from '../../src/starfall/assets';
 import { MISSIONS } from '../../src/starfall/data/missions';
-import { CG_FOCUS, FACES, SPEAKERS, STORY, cgAt, cgKeys, closingCg, portraitKey } from '../../src/starfall/data/story';
+import { CG_FOCUS, FACES, SPEAKERS, STORY, cgAt, cgKeys, closingCg, portraitKey, videoKeys } from '../../src/starfall/data/story';
 import type { Speaker } from '../../src/starfall/data/story';
 import { SIDE_MISSIONS, SIDE_PORTRAITS, SIDE_STORY } from '../../src/starfall/dlc';
 import { DLC_DIR, dlcFiles, publicFiles } from '../../scripts/starfall-offline.mjs';
@@ -70,7 +70,10 @@ test('外傳美術：用到的圖和曲子檔案都在，立繪和插圖的大�
 });
 
 test('外傳美術：資料夾裡沒有用不到的檔案（多放的會白白佔 DLC 的下載量）', () => {
-  const want = new Set([...images.map(imageUrl), ...tracks.map(musicUrl)]);
+  // 過場動畫：外傳劇本標的每一段，影片和它的聲音各一個檔（檔案在不在、格式對不對由 cutscene.test.ts 驗）
+  const clips = Object.values(SIDE_STORY).flatMap((lines) => videoKeys(lines));
+  for (const k of clips) assert.ok(k.startsWith(DLC_ART), `外傳用了主線的過場動畫 ${k}`);
+  const want = new Set([...images.map(imageUrl), ...tracks.map(musicUrl), ...clips.flatMap((k) => [videoUrl(k), videoSoundUrl(k)])]);
   for (const f of dlcFiles('public')) assert.ok(want.has(f[0]), `${f[0]} 沒有人用`);
 });
 

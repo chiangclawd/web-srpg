@@ -1430,7 +1430,7 @@ async function dlcArt(page) {
     for (const f of files) {
       const r = await fetch(f, { cache: 'no-store' });
       // 找不到的網址，預覽伺服器可能回一頁 HTML：看型別才知道是不是真的拿到了
-      if (r.ok && /^(image|audio)\//.test(r.headers.get('content-type') ?? '')) served.push(f);
+      if (r.ok && /^(image|audio|video)\//.test(r.headers.get('content-type') ?? '')) served.push(f);
     }
     const sw = await fetch('starfall-sw.js', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : ''));
     return { files: files.length, served: served.length, listed: files.filter((f) => sw.includes(JSON.stringify(f))).length, mentioned: sw.includes('starfall-dlc'), sw: sw.length };
@@ -1844,6 +1844,15 @@ async function videoCheck(browser) {
   await page.evaluate(() => window.__sf.scene.getScene('SfDialogue').skip());
   await page.waitForFunction(() => !window.__sf.scene.isActive('SfDialogue'), null, { timeout: 15000 }).catch(() => undefined);
   ok(await page.evaluate(() => !window.__sf.scene.isActive('SfDialogue') && !window.__sf.scene.getScene('SfDialogue').video), '影片播到一半按「跳過」：對話結束，影片收掉');
+  // 其他關卡開場的過場動畫：走到標了影片的那一句，確認標的是哪一段、播得起來（播不了的瀏覽器：會放棄、對話照常）
+  for (const [m, at, key] of [['m3', 0, 'cs_m3'], ['m4', 3, 'cs_m4'], ['m7', 0, 'cs_m7'], ['m9', 0, 'cs_m9'], ['m10', 5, 'cs_m10']]) {
+    await start(page, m);
+    l = await goto(page, at);
+    ok(l.i === at && l.want === key, `${m} 開場第 ${at + 1} 句標的是 ${key}`, l);
+    ok(h264 ? await playing(page) : await dropped(page), h264 ? `${key} 播得起來` : `${key}：播不了的瀏覽器放棄了`);
+    await page.evaluate(() => window.__sf.scene.getScene('SfDialogue').skip());
+    await page.waitForFunction(() => !window.__sf.scene.isActive('SfDialogue'), null, { timeout: 15000 }).catch(() => undefined);
+  }
   await ctx.close();
 
   // 2. 設定裡關掉過場動畫：不放影片，那一句照舊是插圖
