@@ -1527,6 +1527,45 @@ async function dlcCheck(browser) {
   });
   ok(st.leader === 'vey_lt' && st.track === 'dlc_squad', '隊長是薇的長庚，播的是外傳的戰鬥曲', st);
   ok(st.mine.join() === 'bastion_s,lancer_s,lancer_s,vey_lt', '上場的是四號小隊', st.mine);
+  // 戰鬥裡的駕駛：兩台槍騎兵各有其人；資訊卡和技能特寫用的是外傳的立繪
+  const crew = await page.evaluate(() => window.__sf.scene.getScene('SfBattle').battle.alive('player').map((u) => u.def.id + ':' + (u.pilot || '')).sort());
+  ok(crew.join() === 'bastion_s:okoro,lancer_s:dietz,lancer_s:lin,vey_lt:vey', '小隊的每一台都有駕駛，兩台槍騎兵是迪茨和林', crew);
+  const cards = [];
+  for (const who of ['okoro', 'dietz', 'lin']) {
+    cards.push(
+      await page.evaluate((who) => {
+        const s = window.__sf.scene.getScene('SfBattle');
+        const hud = window.__sf.scene.getScene('SfHud');
+        s.select(s.battle.units.find((u) => u.pilot === who));
+        const im = hud.bl.list.find((o) => o.type === 'Image');
+        // 精簡版面的資訊卡不放圖
+        return hud.compact ? 'dlc_pt_' + who : im ? im.texture.key : null;
+      }, who),
+    );
+  }
+  ok(cards.join() === 'dlc_pt_okoro,dlc_pt_dietz,dlc_pt_lin', '資訊卡上是那一台的駕駛', cards);
+  await page.screenshot({ path: path.join(OUT, 'dlc-card.png') });
+  const cut = await page.evaluate(() => {
+    const s = window.__sf.scene.getScene('SfBattle');
+    const hud = window.__sf.scene.getScene('SfHud');
+    // 先選別人，資訊卡上才不會也有林的立繪
+    s.select(s.battle.units.find((u) => u.pilot === 'vey'));
+    void hud.cutIn(s.battle.units.find((u) => u.pilot === 'lin'), '干擾器');
+    const out = { tex: [], texts: [] };
+    const walk = (l) => {
+      for (const o of l) {
+        if (o.type === 'Image' && o.texture.key.startsWith('dlc_pt_')) out.tex.push(o.texture.key);
+        if (o.type === 'Text') out.texts.push(o.text);
+        if (o.list) walk(o.list);
+      }
+    };
+    walk(hud.children.list);
+    return out;
+  });
+  ok(cut.tex.join() === 'dlc_pt_lin' && cut.texts.some((x) => x.includes('林一等兵') && x.includes('槍騎兵')), '技能特寫有駕駛的立繪和名字', { tex: cut.tex, who: cut.texts.filter((x) => x.includes('槍騎兵')) });
+  await page.waitForTimeout(420);
+  await page.screenshot({ path: path.join(OUT, 'dlc-cutin.png') });
+  await page.waitForTimeout(900);
   t = await texts('SfHud');
   ok(t.some((x) => x.includes('隊長機「長庚」')), '失敗條件寫的是長庚', t.filter((x) => x.includes('隊長')));
   await page.screenshot({ path: path.join(OUT, 'dlc-s1.png') });
@@ -1571,9 +1610,12 @@ async function dlcCheck(browser) {
     await page.waitForTimeout(700);
     const info = await page.evaluate(() => {
       const s = window.__sf.scene.getScene('SfBattle');
-      return { leader: s.battle.leader() && s.battle.leader().def.id, track: s.track };
+      return { leader: s.battle.leader() && s.battle.leader().def.id, track: s.track, crew: s.battle.alive('player').filter((u) => u.pilot).map((u) => u.pilot).sort().join() };
     });
     ok(idle && info.leader === LEAD(Number(m.slice(1)) - 1) && info.track === TRACK[m], m + ' 開得起來，隊長和配樂都對', info);
+    // 前四關是薇帶隊，之後沃斯加入；第八關少校也在
+    const n = Number(m.slice(1));
+    ok(info.crew === (n <= 4 ? 'dietz,lin,okoro,vey' : n === 8 ? 'dietz,hale,lin,okoro,voss' : 'dietz,lin,okoro,voss'), m + ' 的駕駛都對得上', info.crew);
     await page.screenshot({ path: path.join(OUT, 'dlc-' + m + '.png') });
   }
   // 外傳自己的立繪和插圖：立繪開機時就載好；插圖出現在劇本標的那一句，中途的收掉之後立繪回來，結尾的留到最後
@@ -1605,7 +1647,8 @@ async function dlcCheck(browser) {
   const CGS = [
     ['s2_outro', 0, 'dlc_cg_gate', 3, 'pt_vey_guilt'],
     ['s3_outro', 4, 'dlc_cg_core', 7, 'pt_hale'],
-    ['s6_outro', 0, 'dlc_cg_terminal', 3, 'dlc_pt_voss'],
+    ['s4_outro', 0, 'dlc_cg_platform', 4, null],
+    ['s6_outro', 0, 'dlc_cg_terminal', 3, 'dlc_pt_voss_shaken'],
     ['s9_outro', 5, 'dlc_cg_2209', -1, null],
     ['s12_outro', 8, 'dlc_cg_names', -1, null],
   ];

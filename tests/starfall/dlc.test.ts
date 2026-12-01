@@ -12,9 +12,12 @@ import { TERRAIN } from '../../src/starfall/sim/terrain';
 import { imageUrl, musicUrl } from '../../src/starfall/assets';
 import { MISSIONS, battleTrack, findMission, missionAfter } from '../../src/starfall/data/missions';
 import { FACES, SPEAKERS, STORY, portraitKey } from '../../src/starfall/data/story';
+import type { Speaker } from '../../src/starfall/data/story';
 import { UNITS } from '../../src/starfall/data/units';
 import { partsEarned } from '../../src/starfall/data/upgrades';
 import { SIDE_CHAPTERS, SIDE_MISSIONS, SIDE_STORY, SIDE_UNITS, isSideChapter, sideMissionOpen, sideOpen, withSideUnits } from '../../src/starfall/dlc';
+import { winFeats } from '../../src/starfall/records';
+import type { SpawnDef } from '../../src/starfall/sim/types';
 
 const defs = withSideUnits(UNITS);
 
@@ -151,8 +154,10 @@ test('外傳：隊長是薇，她的座機被擊破就失敗；主線的隊長�
 });
 
 test('外傳：部下的機體被擊破算損失（少一顆星），無人的機體不算', () => {
-  assert.ok(SIDE_UNITS.lancer_s.manned && SIDE_UNITS.bastion_s.manned);
-  assert.ok(!SIDE_UNITS.carrier.manned && !SIDE_UNITS.charge.manned);
+  // 堡壘和破門者各有一個人開；槍騎兵有兩台，機型上只寫「有人」，是誰寫在落點上
+  assert.ok(SIDE_UNITS.lancer_s.manned && !SIDE_UNITS.lancer_s.pilot);
+  assert.deepEqual([SIDE_UNITS.bastion_s.pilot, SIDE_UNITS.breacher_s.pilot], ['okoro', 'voss']);
+  for (const id of ['carrier', 'medevac', 'thunderer_s', 'charge']) assert.ok(!SIDE_UNITS[id].manned && !SIDE_UNITS[id].pilot, `${id} 沒有人坐在裡面`);
   const b = new Battle(SIDE_MISSIONS[0], defs);
   b.start();
   const mate = b.alive('player').find((u) => u.def.id === 'lancer_s')!;
@@ -203,4 +208,73 @@ test('外傳：後八關的隊伍和主線對得上', () => {
     const drones = [...m.units, ...(m.events ?? []).flatMap((e) => e.spawn ?? [])].some((u) => u.side === 'player' && u.unit === 'sentry');
     if (drones) assert.equal(m.chapter, SIDE_CHAPTERS[3], `${m.id}`);
   }
+});
+
+test('外傳：小隊的機體都有駕駛，兩台槍騎兵一台是迪茨、一台是林', () => {
+  const pilotOf = (s: SpawnDef): string | undefined => s.pilot ?? defs[s.unit].pilot;
+  for (const m of SIDE_MISSIONS) {
+    const all = [...m.units, ...(m.events ?? []).flatMap((e) => e.spawn ?? [])];
+    const mine = all.filter((s) => s.side === 'player');
+    for (const s of mine) {
+      const d = defs[s.unit];
+      if (!d.manned && !d.pilot) {
+        assert.equal(s.pilot, undefined, `${m.id}：${s.unit} 沒有人坐在裡面，不該寫駕駛`);
+        continue;
+      }
+      // 資訊卡和技能特寫要拿這個人的立繪
+      const who = pilotOf(s);
+      const pt = who ? SPEAKERS[who as Speaker]?.portrait : undefined;
+      assert.ok(pt, `${m.id}：${s.unit} 沒有寫駕駛，或駕駛沒有立繪`);
+      assert.ok(fs.existsSync(`public/${imageUrl(pt)}`), `${m.id}：${pt} 不在`);
+    }
+    assert.deepEqual(mine.filter((s) => s.unit === 'lancer_s').map(pilotOf), ['dietz', 'lin'], `${m.id}：兩台槍騎兵先迪茨、後林`);
+    const crew = mine.map(pilotOf).filter(Boolean);
+    assert.equal(new Set(crew).size, crew.length, `${m.id}：同一個人開了兩台`);
+    // 敵方的制式機不寫駕駛：外傳沒有讓玩家打到有名字的人
+    for (const s of all.filter((x) => x.side !== 'player')) assert.equal(pilotOf(s), undefined, `${m.id}：敵方的 ${s.unit} 不該有駕駛`);
+    // 戰鬥裡每一台都帶著自己的駕駛
+    const b = new Battle(m, defs);
+    assert.deepEqual(b.units.filter((u) => u.side === 'player').map((u) => u.pilot), m.units.filter((s) => s.side === 'player').map(pilotOf), m.id);
+  }
+  const crewOf = (id: string): (string | undefined)[] => findMission(id)!.units.filter((s) => s.side === 'player').map(pilotOf).filter(Boolean).sort();
+  assert.deepEqual(crewOf('s1'), ['dietz', 'lin', 'okoro', 'vey']);
+  assert.deepEqual(crewOf('s5'), ['dietz', 'lin', 'okoro', 'voss'], '薇走了，沃斯來了');
+  assert.deepEqual(crewOf('s8'), ['dietz', 'hale', 'lin', 'okoro', 'voss']);
+  assert.deepEqual(crewOf('s12'), ['dietz', 'lin', 'okoro', 'voss'], '借來的雷霆沒有人坐在裡面');
+  // 主線的機體照舊：駕駛就是機型定義的那一位
+  assert.deepEqual(new Battle(MISSIONS[0], defs).units.filter((u) => u.side === 'player').map((u) => u.pilot), ['kai', 'bruno', 'echo']);
+  // 中斷再接回來，還是同一個人
+  const b = new Battle(SIDE_MISSIONS[0], defs);
+  b.start();
+  const back = Battle.restore(SIDE_MISSIONS[0], defs, JSON.parse(JSON.stringify(b.snapshot())));
+  assert.ok(back);
+  assert.deepEqual(back.units.map((u) => u.pilot), b.units.map((u) => u.pilot));
+});
+
+test('外傳：過關成就照駕駛算；載具、砲塔和借來的砲不算艾可借的機群', () => {
+  const won = (id: string): Battle => {
+    const b = new Battle(findMission(id)!, defs);
+    b.result = 'win';
+    b.turn = 99;
+    return b;
+  };
+  // 第二關：爆破載具活著過關，不是「有借有還」；小隊四台都滿耐久才是「完好歸隊」
+  const a = won('s2');
+  assert.deepEqual(winFeats(a), ['fullhp']);
+  a.units.find((u) => u.pilot === 'lin')!.hp -= 1;
+  assert.deepEqual(winFeats(a), [], '部下的機體受了傷就不算完好歸隊');
+  // 第九關：我方的砲塔是議會軍的
+  assert.ok(won('s9').units.some((u) => u.side === 'player' && u.def.id === 'turret'));
+  assert.ok(!winFeats(won('s9')).includes('drones'));
+  // 第十二關：艾可帶來的兩台哨兵才算，借來的雷霆不算
+  const c = won('s12');
+  assert.ok(winFeats(c).includes('drones') && winFeats(c).includes('fullhp'));
+  const gun = c.units.find((u) => u.def.id === 'thunderer_s')!;
+  gun.alive = false;
+  gun.hp = 0;
+  assert.ok(winFeats(c).includes('drones') && winFeats(c).includes('fullhp'), '借來的砲倒了，兩個成就都不受影響');
+  const s = c.units.find((u) => u.side === 'player' && u.def.id === 'sentry')!;
+  s.alive = false;
+  s.hp = 0;
+  assert.ok(!winFeats(c).includes('drones') && winFeats(c).includes('fullhp'), '機群倒了不影響完好歸隊');
 });

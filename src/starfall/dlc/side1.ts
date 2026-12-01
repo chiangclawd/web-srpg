@@ -5,8 +5,8 @@
 // 第四關的結尾接的是主線第二關：薇在燈塔站的高處出現，自稱逃兵。主線裡她說過的話（「我不對睡著的人開槍」、
 // 「連同艙段一起清除」、「高處有人。別開槍」）在這裡是第一次說出口。
 //
-// 美術全部沿用主線的：機體用議會軍和機群現有的圖表，薇和海爾用現有的立繪；
-// 薇的三個部下（奧科羅、迪茨、林）只有名牌，沒有立繪。
+// 機體用議會軍和機群現有的圖表，薇和海爾用現有的立繪；小隊的人有外傳自己的立繪（public/assets/starfall-dlc/），
+// 對話、戰鬥的資訊卡和技能特寫都會用到。
 import type { MissionDef, UnitDef } from '../sim/types';
 import type { Line } from '../data/story';
 import { missions2, story2, units2 } from './side1-part2';
@@ -52,7 +52,8 @@ const units: Record<string, UnitDef> = {
     highGround: { range: 1, dmg: 0.1 },
     sprite: 'vesper',
   },
-  // 小隊的槍騎兵（迪茨、林）：敵方那一型加上齊射和干擾器（最後一關要靠干擾器和癱瘓彈讓擋路的人停下來）
+  // 小隊的槍騎兵（迪茨、林）：敵方那一型加上齊射和干擾器（最後一關要靠干擾器和癱瘓彈讓擋路的人停下來）。
+  // 兩台共用這一份定義，哪一台是誰開的寫在落點上（pilot）：每一關都是先迪茨、後林
   lancer_s: {
     id: 'lancer_s',
     name: { zh: '槍騎兵', en: 'Lancer' },
@@ -116,7 +117,7 @@ const units: Record<string, UnitDef> = {
     ],
     passive: { name: { zh: '塔盾', en: 'Tower Shield' }, desc: { zh: '從正面來的傷害 -50%，側面和背後照常', en: 'Takes 50% less damage from the front. Sides and rear take full damage' } },
     frontShield: 0.5,
-    manned: true,
+    pilot: 'okoro',
     sprite: 'bastion',
     scale: 1.05,
   },
@@ -189,8 +190,8 @@ const missions: MissionDef[] = [
     units: [
       { unit: 'vey_lt', side: 'player', x: 1, y: 4 },
       { unit: 'bastion_s', side: 'player', x: 3, y: 4 },
-      { unit: 'lancer_s', side: 'player', x: 3, y: 3 },
-      { unit: 'lancer_s', side: 'player', x: 3, y: 5 },
+      { unit: 'lancer_s', pilot: 'dietz', side: 'player', x: 3, y: 3 },
+      { unit: 'lancer_s', pilot: 'lin', side: 'player', x: 3, y: 5 },
       { unit: 'worker', x: 6, y: 3, dir: 2 },
       { unit: 'worker', x: 7, y: 5, dir: 2 },
       { unit: 'worker', x: 6, y: 7, dir: 2 },
@@ -241,8 +242,8 @@ const missions: MissionDef[] = [
     units: [
       { unit: 'vey_lt', side: 'player', x: 1, y: 5 },
       { unit: 'bastion_s', side: 'player', x: 2, y: 4 },
-      { unit: 'lancer_s', side: 'player', x: 1, y: 3 },
-      { unit: 'lancer_s', side: 'player', x: 2, y: 6 },
+      { unit: 'lancer_s', pilot: 'dietz', side: 'player', x: 1, y: 3 },
+      { unit: 'lancer_s', pilot: 'lin', side: 'player', x: 2, y: 6 },
       { unit: 'carrier', side: 'player', x: 0, y: 4, tag: 'carrier' },
       { unit: 'worker', x: 6, y: 4, dir: 2 },
       { unit: 'sentry', x: 7, y: 2, dir: 2, ai: 'guard' },
@@ -312,8 +313,8 @@ const missions: MissionDef[] = [
     units: [
       { unit: 'vey_lt', side: 'player', x: 2, y: 5 },
       { unit: 'bastion_s', side: 'player', x: 7, y: 5 },
-      { unit: 'lancer_s', side: 'player', x: 5, y: 3 },
-      { unit: 'lancer_s', side: 'player', x: 5, y: 7 },
+      { unit: 'lancer_s', pilot: 'dietz', side: 'player', x: 5, y: 3 },
+      { unit: 'lancer_s', pilot: 'lin', side: 'player', x: 5, y: 7 },
       { unit: 'charge', side: 'player', x: 4, y: 2, tag: 'c1' },
       { unit: 'charge', side: 'player', x: 4, y: 8, tag: 'c2' },
       { unit: 'charge', side: 'player', x: 5, y: 5, tag: 'c3' },
@@ -372,8 +373,8 @@ const missions: MissionDef[] = [
     units: [
       { unit: 'vey_lt', side: 'player', x: 0, y: 4 },
       { unit: 'bastion_s', side: 'player', x: 1, y: 4 },
-      { unit: 'lancer_s', side: 'player', x: 1, y: 3 },
-      { unit: 'lancer_s', side: 'player', x: 1, y: 5 },
+      { unit: 'lancer_s', pilot: 'dietz', side: 'player', x: 1, y: 3 },
+      { unit: 'lancer_s', pilot: 'lin', side: 'player', x: 1, y: 5 },
       // 封鎖線上的哨位都不離開崗位（hold）：射程是固定的，可以繞、可以先讓它停一回合再過
       { unit: 'lancer', x: 7, y: 3, dir: 2, ai: 'hold' },
       { unit: 'lancer', x: 7, y: 5, dir: 2, ai: 'hold' },
@@ -414,11 +415,11 @@ const story: Record<string, Line[]> = {
     { who: 'vey', face: 'shout', zh: '堡壘頂前面，槍騎兵守兩翼。我上高處 —— 別擋我的線。', en: "Bastion up front, Lancers on the flanks. I'm taking the high ground. Stay out of my line." },
   ],
   s1_t3: [
-    { who: 'lin', zh: '後面還有一台！四條腿的，很快！', en: 'One more behind them! Four legs, fast!' },
+    { who: 'lin', face: 'shout', zh: '後面還有一台！四條腿的，很快！', en: 'One more behind them! Four legs, fast!' },
     { who: 'okoro', zh: '獵手。專挑受傷的下手 —— 受傷的站到我後面。', en: 'A Hunter. They go for the wounded. Wounded, get behind me.' },
   ],
   s1_outro: [
-    { who: 'dietz', zh: '清乾淨了。……中尉，那台工蜂拖的是什麼？', en: 'Clear. ...Lieutenant, what was that Worker dragging?' },
+    { who: 'dietz', face: 'stunned', zh: '清乾淨了。……中尉，那台工蜂拖的是什麼？', en: 'Clear. ...Lieutenant, what was that Worker dragging?' },
     { who: 'sys', zh: '（一具冬眠艙，艙蓋上結著新的霜。裡面是個拾荒隊的女孩，睫毛上還有雪。）', en: '(A sleep capsule, its lid rimed with fresh frost. Inside is a salvager girl with snow still on her lashes.)' },
     { who: 'lin', zh: '她還有心跳。很慢，可是有。', en: "She has a heartbeat. Slow, but it's there." },
     { who: 'okoro', zh: '它們不是在殺人。是在……收人。', en: "They aren't killing people. They're... collecting them." },
@@ -435,7 +436,7 @@ const story: Record<string, Line[]> = {
     { who: 'okoro', zh: '載具很慢，中尉。它被圍住，我們就白來了。', en: 'That carrier is slow, Lieutenant. If it gets boxed in, we came for nothing.' },
   ],
   s2_t3: [
-    { who: 'lin', zh: '後面！獵手繞過來了，衝著載具去的！', en: 'Behind us! Hunters coming around, straight for the carrier!' },
+    { who: 'lin', face: 'shout', zh: '後面！獵手繞過來了，衝著載具去的！', en: 'Behind us! Hunters coming around, straight for the carrier!' },
     { who: 'vey', face: 'shout', zh: '槍騎兵回防。奧科羅，你繼續往前頂。', en: 'Lancers, fall back and cover it. Okoro, keep pushing.' },
   ],
   s2_outro: [
@@ -453,17 +454,17 @@ const story: Record<string, Line[]> = {
     { who: 'vey', face: 'guilt', zh: '……你知道。', en: '...You know.' },
     { who: 'hale', zh: '中尉，那台機器抓人是為了把船開走。它拿這三千人當理由重新起飛的那一天，冰原上的人一個都跑不掉。', en: 'Lieutenant, that machine takes people so that it can fly the ship away. The day it uses these three thousand as its reason to launch, nobody on the ice gets off.' },
     { who: 'hale', zh: '守住炸藥。這是命令。', en: 'Hold the charges. That is an order.' },
-    { who: 'lin', zh: '機群動了！全衝著炸藥來的！', en: "The swarm is moving! They're all going for the charges!" },
+    { who: 'lin', face: 'shout', zh: '機群動了！全衝著炸藥來的！', en: "The swarm is moving! They're all going for the charges!" },
     { who: 'okoro', zh: '中尉？', en: 'Lieutenant?' },
     { who: 'vey', face: 'shout', zh: '……守住炸藥。全員就位。', en: '...Hold the charges. Positions.' },
   ],
   s3_t2: [
-    { who: 'dietz', zh: '它們全往炸藥那邊擠，連看都不看我們。', en: "They're all pushing for the charges. They barely look at us." },
+    { who: 'dietz', face: 'stunned', zh: '它們全往炸藥那邊擠，連看都不看我們。', en: "They're all pushing for the charges. They barely look at us." },
     { who: 'lin', zh: '因為炸藥裝在艙旁邊。它們在護著艙。', en: "Because the charges are next to the pods. They're guarding the pods." },
   ],
   s3_t4: [
     { who: 'sys', zh: '（一台工蜂從戰線旁邊繞過去，拖著一具艙，推進牆上的空位。艙亮了。裡面的人穿著議會軍的工兵背心。）', en: "(A Worker slips past the line dragging a capsule and slides it into an empty slot in the wall. The pod lights up. The man inside is wearing a Directorate engineer's vest.)" },
-    { who: 'lin', zh: '是爆破班的霍克。剛才還在我旁邊裝雷管。', en: "That's Hawke, from demolition. He was setting a detonator next to me a minute ago." },
+    { who: 'lin', face: 'shaken', zh: '是爆破班的霍克。剛才還在我旁邊裝雷管。', en: "That's Hawke, from demolition. He was setting a detonator next to me a minute ago." },
     { who: 'okoro', zh: '它連我們的人都不殺。只是把他放回去。', en: "It doesn't even kill ours. It just puts him back." },
   ],
   s3_outro: [
@@ -495,11 +496,11 @@ const story: Record<string, Line[]> = {
     { who: 'hale', zh: '我知道。命令照舊。', en: 'I know. The order stands.' },
   ],
   s4_outro: [
-    { who: 'sys', zh: '（電車的門打開。林的槍騎兵停在月台上，槍口朝下，沒有上車。）', en: "(The tram doors open. Lin's Lancer stops on the platform with its rifle lowered. She does not board.)" },
+    { who: 'sys', zh: '（電車的門打開。林的槍騎兵停在月台上，槍口朝下，沒有上車。）', en: "(The tram doors open. Lin's Lancer stops on the platform with its rifle lowered. She does not board.)", cg: 'dlc_cg_platform' },
     { who: 'lin', zh: '我留下。總要有人告訴少校妳往哪裡走 —— 我會指錯方向。', en: "I'm staying. Somebody has to tell the Major which way you went. I'll point the wrong way." },
     { who: 'lin', zh: '幫我看一眼我妹妹，中尉。她叫米拉，在燈塔站的發電機房。', en: 'Look in on my sister for me, Lieutenant. Her name is Mira. She works the generator room at Lantern Station.' },
     { who: 'vey', face: 'smile', zh: '米拉・林。我記住了。', en: "Mira Lin. I'll remember." },
-    { who: 'sys', zh: '（電車鑽出冰層。遠處，燈塔站的外牆在冒火。）', en: '(The tram climbs out of the ice. In the distance the outer wall of Lantern Station is burning.)' },
+    { who: 'sys', zh: '（電車鑽出冰層。遠處，燈塔站的外牆在冒火。）', en: '(The tram climbs out of the ice. In the distance the outer wall of Lantern Station is burning.)', cg: '' },
     { who: 'radio', zh: '「這裡是燈塔站！機群突破外牆了 —— 有人聽到嗎 ——」', en: '"This is Lantern Station! The swarm is through the outer wall. Is anyone receiving?"' },
     { who: 'vey', zh: '……聽到了。', en: '...Receiving.' },
     { who: 'vey', zh: '高處有人。別開槍，我跟你們同一邊 —— 至少今晚是。', en: "Friendly on the high ground. Hold fire. I'm on your side. Tonight, at least." },

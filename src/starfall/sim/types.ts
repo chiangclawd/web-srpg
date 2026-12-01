@@ -81,7 +81,7 @@ export interface UnitDef {
   cls: L10n;
   /** 駕駛員（對話頭像）；無人機沒有 */
   pilot?: string;
-  /** 有人駕駛、但駕駛員沒有立繪（外傳裡薇的部下）：被擊破一樣算進損失 */
+  /** 有人駕駛、但這個機型不只一個人開（外傳的兩台槍騎兵）：駕駛由落點指定（SpawnDef.pilot），被擊破一樣算進損失 */
   manned?: boolean;
   hp: number;
   armor: number;
@@ -140,6 +140,8 @@ export interface Unit {
   overwatch: boolean;
   alive: boolean;
   ai: AiMode;
+  /** 這一台的駕駛員：落點指定的，沒有指定就是機型定義的那一位。資訊卡和技能特寫的立繪、「完好歸隊」都看這一欄 */
+  pilot?: string;
   /** 劇本裡用來指定這個單位的名字（勝利條件、對話） */
   tag?: string;
   /** AI 優先攻擊的目標（tag） */
@@ -155,6 +157,8 @@ export interface SpawnDef {
   dir?: Dir;
   side?: Side;
   ai?: AiMode;
+  /** 這一台的駕駛員（蓋過機型定義的）：同一種機型有兩個人開的時候用 */
+  pilot?: string;
   tag?: string;
   prey?: string;
 }

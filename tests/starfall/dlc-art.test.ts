@@ -8,12 +8,15 @@ import fs from 'node:fs';
 import sharp from 'sharp';
 import { DLC_ART, imageUrl, musicUrl } from '../../src/starfall/assets';
 import { MISSIONS } from '../../src/starfall/data/missions';
-import { CG_FOCUS, SPEAKERS, STORY, cgAt, cgKeys, closingCg, portraitKey } from '../../src/starfall/data/story';
+import { CG_FOCUS, FACES, SPEAKERS, STORY, cgAt, cgKeys, closingCg, portraitKey } from '../../src/starfall/data/story';
+import type { Speaker } from '../../src/starfall/data/story';
 import { SIDE_MISSIONS, SIDE_PORTRAITS, SIDE_STORY } from '../../src/starfall/dlc';
 import { DLC_DIR, dlcFiles, publicFiles } from '../../scripts/starfall-offline.mjs';
 import { SHIP, loadSpec as cgSpec } from '../../scripts/art/starfall-cg.mjs';
+import { loadSpec as faceSpec } from '../../scripts/art/starfall-faces.mjs';
 import { DLC_TRACKS } from '../../scripts/art/starfall-music.mjs';
 import { SHIP_H, loadSpec as portraitSpec } from '../../scripts/art/starfall-portraits.mjs';
+import { faceDiff, outlineDiff } from './face-checks';
 
 const PROMPTS = 'scripts/art/prompts/starfall-dlc';
 const sideLines = Object.values(SIDE_STORY).flat();
@@ -114,4 +117,33 @@ test('外傳美術：生成用的清單都有提示詞，參考圖都找得到',
   for (const key of images.filter((k) => k.startsWith('dlc_cg_'))) assert.ok(key.slice(7) in cgs, `${key} 不在生成清單裡`);
   for (const key of images.filter((k) => /^dlc_pt_[a-z]+$/.test(k))) assert.ok(key.slice(7) in portraits, `${key} 不在生成清單裡`);
   for (const name of tracks) assert.ok(DLC_TRACKS.includes(name.slice(DLC_ART.length)), `${name} 不在生成清單裡`);
+});
+
+test('外傳美術：表情差分跟平常那張一樣大、輪廓一樣、只有臉不同，每一張都有用到', async () => {
+  const spec = faceSpec(true) as Record<string, { face: number[]; faces: Record<string, string> }>;
+  const mine = (Object.entries(FACES) as [Speaker, readonly string[]][]).filter(([who]) => isDlc(SPEAKERS[who].portrait));
+  // 遊戲的清單和生成用的清單一致
+  assert.deepEqual(Object.fromEntries(mine.map(([who, f]) => [who, [...f]])), Object.fromEntries(Object.entries(spec).map(([who, s]) => [who, Object.keys(s.faces)])));
+  const used = new Set(sideLines.filter((l) => l.face).map((l) => `${l.who}:${l.face}`));
+  for (const [who, faces] of mine) {
+    assert.ok(fs.existsSync(`${PROMPTS}/pt_${who}.txt`), `${who} 沒有角色設定`);
+    const key = SPEAKERS[who].portrait as string;
+    const base = `public/${imageUrl(key)}`;
+    for (const face of faces) {
+      assert.ok(used.has(`${who}:${face}`), `${who}:${face} 沒有任何一句用到`);
+      const file = `public/${imageUrl(`${key}_${face}`)}`;
+      assert.ok(fs.existsSync(file), `缺 ${file}`);
+      assert.equal(await outlineDiff(base, file), '');
+      const d = await faceDiff(base, file, spec[who].face);
+      assert.ok(d.inFace > 150, `${who}:${face} 的臉幾乎沒變（${d.inFace} 個像素）`);
+      assert.ok(d.outRatio < 0.002, `${who}:${face} 臉以外的地方也變了（${(d.outRatio * 100).toFixed(2)}%）`);
+      assert.ok(fs.statSync(file).size < 120_000, `${file} 太大`);
+    }
+  }
+  // 標了表情的那一句，畫面上要看得到立繪：插圖蓋著的時候看不到，標了只是白載一張圖
+  for (const [id, lines] of Object.entries(SIDE_STORY)) {
+    lines.forEach((l, i) => {
+      if (l.face && isDlc(SPEAKERS[l.who].portrait)) assert.ok(!cgAt(lines, i), `${id} 第 ${i + 1} 句標了表情，但那時候插圖蓋著`);
+    });
+  }
 });

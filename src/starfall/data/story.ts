@@ -47,6 +47,11 @@ export const FACES: Partial<Record<Speaker, readonly string[]>> = {
   hale: ['wry', 'shaken'],
   varga: ['shaken'],
   tomas: ['smile'],
+  // 外傳的角色（圖在 public/assets/starfall-dlc/，清單在 scripts/art/prompts/starfall-dlc/faces.json）
+  okoro: ['stern', 'smile'],
+  dietz: ['stunned', 'serious'],
+  lin: ['shout', 'shaken', 'smile'],
+  voss: ['shaken', 'resolve'],
 };
 
 /** 這一句要用哪一張立繪（貼圖的名字）。沒有立繪的人回傳 undefined；沒有那個表情就用平常的那一張 */
@@ -80,6 +85,7 @@ export const CG_FOCUS: Record<string, number> = {
   // 外傳的
   dlc_cg_gate: 1,
   dlc_cg_core: 0.1,
+  dlc_cg_platform: 1,
   dlc_cg_terminal: 0.4,
   dlc_cg_2209: 1,
   dlc_cg_names: 1,

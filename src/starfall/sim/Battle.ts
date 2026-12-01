@@ -154,6 +154,7 @@ export class Battle {
       overwatch: false,
       alive: true,
       ai: s.ai ?? 'aggressive',
+      pilot: s.pilot ?? def.pilot,
       tag: s.tag,
       prey: s.prey,
     };
@@ -417,7 +418,7 @@ export class Battle {
     u.hp = 0;
     u.overwatch = false;
     // 「沒有機體被擊破」只算有駕駛員的機體：艾可借來的機群是消耗品，不算
-    if (u.side === 'player' && !u.def.structure && (u.def.pilot || u.def.manned)) this.lost++;
+    if (u.side === 'player' && !u.def.structure && (u.pilot || u.def.manned)) this.lost++;
     ev.push({ t: 'death', uid: u.uid });
   }
 
@@ -935,6 +936,7 @@ export class Battle {
         overwatch: !!r.overwatch,
         alive: !!r.alive && r.hp > 0,
         ai: r.ai === 'guard' || r.ai === 'hold' ? r.ai : 'aggressive',
+        pilot: typeof r.pilot === 'string' ? r.pilot : def.pilot,
         tag: typeof r.tag === 'string' ? r.tag : undefined,
         prey: typeof r.prey === 'string' ? r.prey : undefined,
         undo: un && int(un.x, 0, b.w - 1) && int(un.y, 0, b.h - 1) && int(un.dir, 0, 3) ? { x: un.x, y: un.y, dir: un.dir as Dir } : undefined,

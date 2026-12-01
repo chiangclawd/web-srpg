@@ -267,7 +267,7 @@ export class HudScene extends Phaser.Scene {
     this.bl.add([g, block]);
     const d = u.def;
     let x = 14;
-    const pt = d.pilot ? SPEAKERS[d.pilot as Speaker]?.portrait : undefined;
+    const pt = u.pilot ? SPEAKERS[u.pilot as Speaker]?.portrait : undefined;
     if (compact) {
       // 精簡版面：不放立繪和機體圖，整張卡片都留給字
     } else if (pt && !enemy) {
@@ -460,7 +460,7 @@ export class HudScene extends Phaser.Scene {
       box.add(line);
       this.tweens.add({ targets: line, x: line.x - side * Phaser.Math.Between(260, 520), duration: 900 * fast });
     }
-    const pilot = u.def.pilot ? SPEAKERS[u.def.pilot as Speaker] : undefined;
+    const pilot = u.pilot ? SPEAKERS[u.pilot as Speaker] : undefined;
     const slide: { o: Phaser.GameObjects.Image | Phaser.GameObjects.Text; x: number; from: number }[] = [];
     let mask: Phaser.GameObjects.Graphics | null = null;
     if (pilot?.portrait) {
